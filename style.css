@@ -39,3 +39,16 @@ body[data-view=home] #title span:nth-child(3n){animation-delay:-1.03s}
 @keyframes letter-wobble{50%{rotate:4deg;translate:0 -2px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-height:650px){.home-stage{height:173px}.game-stage{height:224px}}
+
+/* Cat emergency broadcast. Tracking is decorative; there's nothing to tap. */
+.flight-readout{display:grid;gap:3px;justify-items:end}
+.near-miss{font-size:.62rem;letter-spacing:.12em;color:#654181;border-bottom:2px dotted #985b94;transform:rotate(-3deg)}
+.near-miss b{font-size:.86rem;color:#992b60;margin-left:3px}
+.weather-stamp{position:absolute;top:14px;right:10px;border:3px dashed #923761;border-radius:45%;background:#ffdb6ac7;color:#7b2455;transform:rotate(10deg);font:1000 .73rem/.95 system-ui,sans-serif;letter-spacing:.1em;padding:6px;text-align:center;box-shadow:2px 2px #75456e50;animation:weather-wobble 4.1s ease-in-out infinite}
+.stats{display:grid;grid-template-columns:1fr auto auto;gap:5px}.stats button{padding:6px 8px;min-height:43px}.stats b{line-height:1.12;max-width:125px}
+#clobber{background:#fff0ab}
+.boss-gauge{position:absolute;z-index:1;left:5%;top:5%;right:5%;pointer-events:none;display:grid;grid-template-columns:auto 1fr;gap:7px;align-items:center;transform:rotate(-2deg);background:#fff0acdd;padding:6px 8px;box-shadow:2px 2px #5d386c50;border:2px dashed #773c72;font-size:.63rem;letter-spacing:.06em;color:#7f2657}
+.boss-gauge span{height:9px;background:#deafb9;border:1px solid #9d5675;overflow:hidden}.boss-gauge i{display:block;width:100%;height:100%;background:repeating-linear-gradient(115deg,#cf4b7e 0 5px,#ec7696 5px 9px);transition:width .18s linear}
+.report{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.report b{padding:5px 8px;font-size:.73rem;background:#fff0b0;border:2px dashed #965371;color:#793158;transform:rotate(-2deg)}.report b:nth-child(even){background:#e9d8f4;transform:rotate(2.5deg)}
+#kit-list{display:grid;gap:8px}.kit-choice{text-align:left;width:100%;background:#fff7dd}.kit-choice[aria-pressed=true]{background:#fbe482;border-color:#984774}.kit-choice:disabled{opacity:.6;cursor:default}.kit-choice small{display:block;color:#644580;font-size:.75rem}
+@keyframes weather-wobble{50%{rotate:-8deg;scale:1.07}}
