@@ -119,14 +119,14 @@ body[data-view=play] .toolbar>span{display:none}
 
 /* Original hand-traced glyphs, including timer numerals and button labels.
    Speckled broken pencil outlines replace the final polished panels. */
-@font-face{font-family:"Cat Scribble";src:url("./cat-scribble.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Cat Scribble";src:url("./cat-scribble.woff") format("woff");font-weight:400;font-style:normal;font-display:block}
 :root{
- font-family:"Cat Scribble","Chalkboard SE",cursive;
+ font-family:"Cat Scribble";
  --doodle-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 63' preserveAspectRatio='none'%3E%3Cpath d='M8 10C18 1 34 7 47 5C65 2 77 7 95 6C107 5 107 18 105 31C103 42 107 54 99 57C88 61 72 55 55 58C35 62 24 56 12 56C3 55 6 47 4 38C2 26 3 13 8 10Z' fill='%23fff3c5' stroke='%238b5683' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M8 16C6 13 12 9 21 9M24 7C43 10 59 3 70 7M75 8C84 4 96 11 100 8M103 25C100 34 109 43 101 50M93 59C80 57 65 57 52 60M44 59C28 57 18 61 12 55M8 50C4 43 7 31 3 24' fill='none' stroke='%234a2c64' opacity='.65' stroke-width='1.05' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
  --doodle-button:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 54' preserveAspectRatio='none'%3E%3Cpath d='M9 11C20 3 32 8 44 5C57 2 78 7 95 5C105 5 109 15 106 25C104 35 107 45 96 47C84 50 71 46 55 48C39 50 20 47 13 48C5 49 2 40 3 30C5 25 3 16 9 11Z' fill='%23ffda68' stroke='%23843876' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M8 16q12-9 31-7m7 0q28-6 46 0m7 8q10 9 3 22M92 44q-21 4-29 .3m-5 .7q-25 3-34-1m-8 1q-11 2-10-20' opacity='.62' fill='none' stroke='%23a66a55' stroke-width='1.15' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 }
 .book :is(h1,h2,em,strong,b,small,.copy,.eyebrow,.subtitle,.weather-stamp,.tape,#time,.toolbar,.cue-card,.cue span,.report),
-dialog :is(h2,button,p,b,small),.card,.book button{font-family:"Cat Scribble","Chalkboard SE",cursive;font-weight:400}
+dialog :is(h2,button,p,b,small),.card,.book button{font-family:"Cat Scribble";font-weight:400}
 #title{font-size:clamp(3.24rem,15vw,5.65rem);letter-spacing:-.068em;line-height:.83;text-shadow:2px 1px #fda771,4px 3px #b8477059;-webkit-text-stroke:.7px currentColor}
 #title span{text-decoration:underline wavy #91418031 1px;text-underline-offset:-.08em}
 .subtitle{font-size:1.32rem}
@@ -136,8 +136,29 @@ dialog :is(h2,button,p,b,small),.card,.book button{font-family:"Cat Scribble","C
 .book .cue small{font-size:.79rem}.book .cue strong{font-size:1.31rem}.book .cue span{font-size:1rem;line-height:1.05}
 .cue-card strong{font-size:clamp(1.9rem,9vw,3.55rem);letter-spacing:-.035em}
 .cue-card em{font-style:normal;font-size:1rem}.cue-card b{font-size:.77rem;letter-spacing:.08em}
-.weather-stamp{font-family:"Cat Scribble",cursive;font-size:.84rem}
+.weather-stamp{font-family:"Cat Scribble";font-size:.84rem}
 .book .main-button{font-size:1.4rem}
 .book .stats button,.book .theme-button{font-size:1rem}
-.book .control button{font-size:1.11rem}.book .boss-gauge .boss-faces i{font-family:"Cat Scribble",cursive;font-weight:400}
+.book .control button{font-size:1.11rem}.book .boss-gauge .boss-faces i{font-family:"Cat Scribble";font-weight:400}
 #album,#kit{outline:2px dotted #a86b975c;outline-offset:-7px}
+
+/* One messy notebook hand, including punctuation, dialogs and controls. */
+body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font-synthesis:none}
+.book :focus-visible,dialog :focus-visible{outline:3px dotted #663350;outline-offset:2px;border-radius:42% 47% 40% 44% / 60% 50% 47% 55%}
+#play .clockbar{width:min(62%,314px);align-items:center;padding:6px 14px 8px;gap:10px;color:#4e284c}
+#play .clockbar #time{padding-inline:2px;line-height:1.02;text-shadow:2px 2px #f2a458;letter-spacing:-.057em}
+#pips{gap:5px}
+#play #pips i{border-radius:48% 37% 50% 43% / 63% 44% 57% 39%;border:2px dotted #ac6c90;background:#ffeab3;box-shadow:none;transform:skew(9deg);height:11px}
+#play #pips i.active {background:#ef86a7;border-color:#733b76;box-shadow:1px 2px #6d4b8262}
+#play #pips i.done {background:#81bc8a;border-color:#4d765d}
+#play .cue{padding:9px 15px 12px;min-height:65px;gap:9px}
+#play .cue svg{filter:drop-shadow(1px 1px #9a5d8773);rotate:-4deg}
+#play .cue svg path{stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18 2 28 1.5}
+.book .cue span{font-size:clamp(.84rem,3.7vw,1.03rem)}
+#play .control button{min-height:44px}
+#play .cue-card{bottom:39%}
+#stop-dialog{padding:23px 23px 28px;text-align:center;color:#532746}
+.stop-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.stop-actions button{min-height:44px;font-size:1.07rem}
+@media(max-width:355px){#play .clockbar{width:64%;gap:6px;padding-inline:10px}#play #pips{gap:3px}}
+@media(max-height:520px) and (orientation:landscape){#play .clockbar{width:min(29%,240px)}#play .cue{top:8px;min-height:52px;padding-block:5px}#play .cue-card{bottom:27%;width:min(63%,460px)}}
