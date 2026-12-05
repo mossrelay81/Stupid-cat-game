@@ -63,7 +63,7 @@ function blob(c,x,y,rx,ry,fill,col=ink){
 }
 function scribble(c,t,x,y,size,colour=ink){
  c.save();c.translate(x,y);c.rotate(Math.sin(x*9.31+y*.043)*.10);
- c.scale(1,.96+Math.cos(y)*.09);c.fillStyle=colour;c.font='900 '+size+'px "Comic Sans MS","Chalkboard SE",cursive';
+ c.scale(1,.96+Math.cos(y)*.09);c.fillStyle=colour;c.font='400 '+size+'px "Cat Scribble","Chalkboard SE",cursive';
  c.textAlign='center';c.textBaseline='alphabetic';
  c.fillText(t,0,0);c.globalAlpha=.30;c.fillText(t,-1.3,1.7);c.restore();
 }
@@ -199,6 +199,35 @@ function animateMenu(ms){
  poster(ms/1000);menuLoop=motion.matches?0:requestAnimationFrame(animateMenu);
 }
 let audio=null,musicAt=-1,noteIndex=0;
+const chip=$('chip-score');
+let mediaMusic=false, themePlaying=false, playId=0;
+function musicUI(){
+ $('theme').textContent=themePlaying?'♪ Stop the silly music':'♪ Play the silly music';
+ $('theme').setAttribute('aria-pressed',String(themePlaying));
+}
+function hushMusic(){
+ playId++;mediaMusic=false;themePlaying=false;
+ chip?.pause?.();$('music-retry').hidden=true;musicUI();
+}
+function playMusic(reset=false,theme=false){
+ if(!sound||!chip?.play)return;
+ const ticket=++playId;mediaMusic=true;themePlaying=theme;musicUI();
+ try{
+   if(reset){chip.currentTime=0;chip.playbackRate=1;}
+   chip.volume=.79;
+   const playing=chip.play(); // Called directly from Start or another real tap.
+   playing?.then?.(()=>{if(ticket===playId)$('music-retry').hidden=true;})?.catch?.(()=>{
+      if(ticket!==playId)return;
+      mediaMusic=false;themePlaying=false;musicUI();$('music-retry').hidden=!run||run.paused||run.earned;
+   });
+ }catch{
+   mediaMusic=themePlaying=false;musicUI();$('music-retry').hidden=!run||run.paused||run.earned;
+ }
+}
+chip?.addEventListener?.('error',()=>{
+ if(!mediaMusic)return;
+ mediaMusic=false;themePlaying=false;musicUI();$('music-retry').hidden=!run||run.paused||run.earned;
+});
 function wakeAudio(){if(!sound)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!audio&&Audio)audio=new Audio();audio?.resume().catch(()=>{});}catch{}}
 function tone(hz,to=hz,length=.11,wave='triangle',vol=.04,delay=0){
  if(!sound||!audio||audio.state!=='running')return;
@@ -443,7 +472,7 @@ function paint(ms,q,finalAge=-1){
 function cue(q,step,ms){
  const tag=q+':'+step;if(lastCue===tag)return; const changed=lastCue.split(':')[0]!==String(q);
  lastCue=tag;
- if(changed){noteIndex=0;musicAt=ms;panicky(q);}
+ if(changed){noteIndex=0;musicAt=ms;panicky(q);if(mediaMusic&&chip)chip.playbackRate=[1,1.02,1.06,1.11,1.19][q];}
  const front=q===4,lower=front&&step===1;
  if(changed||lower){popup(q,lower);run.cardUntil=ms+CARD;alertCue(front);}
  $('wave').textContent=waves[q];$('boss-gauge').hidden=q!==4;$('where').textContent=front?(lower?'Your bottom front teeth':'Your top front teeth'):'Your '+zones[q];
@@ -479,7 +508,7 @@ function tick(now){
  const elapsed=now-run.start;
  if(elapsed>=READY+BRUSH){
    if(!run.earned){
-     run.earned=true;lastPrize=count;count++;run.record=run.dodges>best;best=Math.max(best,run.dodges);save();updateHome();display(0);$('cue-card').hidden=true;
+     hushMusic();run.earned=true;lastPrize=count;count++;run.record=run.dodges>best;best=Math.max(best,run.dodges);save();updateHome();display(0);$('cue-card').hidden=true;
      $('wave').textContent='CATASTROPHE AVERTED';$('where').textContent='Brushing complete!';$('how').textContent='That cat was mostly air.';
      $('pause').disabled=true;$('end').disabled=true;bossPercent(0);poof(true);
    }
@@ -494,14 +523,14 @@ function tick(now){
   const ms=elapsed-READY;overlay('');display(Math.ceil((BRUSH-ms)/1000));
   const [q,step]=phase(ms);cue(q,step,ms);
   if(ms>=run.cardUntil)$('cue-card').hidden=true;
-  paint(ms,q);soundtrack(ms,q);
+  paint(ms,q);if(!mediaMusic)soundtrack(ms,q);
   if(ms>=meowAt){meow(q);meowAt=ms+[5400,3900,3050,2350,2120][q];}
  }
  if(run)animation=requestAnimationFrame(tick);
 }
 function start(){
  if(run)return;
- wakeAudio();run={start:performance.now(),paused:false,pausedAt:0,countdown:-1,x:240,earned:false,cardUntil:0,dodgeKey:'',leanAt:-9999,dodges:0,width:0,landed:new Set(),dodgeBadge:-9999,lastNoise:-9999,record:false};
+ wakeAudio();playMusic(true);run={start:performance.now(),paused:false,pausedAt:0,countdown:-1,x:240,earned:false,cardUntil:0,dodgeKey:'',leanAt:-9999,dodges:0,width:0,landed:new Set(),dodgeBadge:-9999,lastNoise:-9999,record:false};
  $('cue-card').hidden=true;$('boss-gauge').hidden=true;$('dodge-count').textContent=0;$('pause').disabled=false;$('end').disabled=false;$('where').closest?.('.cue')?.classList.remove('front');
  lastRead=-1;lastCue='';musicAt=0;noteIndex=0;meowAt=1800;display(120);
  $('wave').textContent='GET READY';$('where').textContent='Grab your toothbrush';$('how').textContent='Riley will dodge automatically.';
@@ -514,9 +543,9 @@ function pause(force=false){
  const now=performance.now();
  if(!run.paused){
   if(now-run.start>=READY+BRUSH){tick(now);return;}
-  run.paused=true;run.pausedAt=now;cancelAnimationFrame(animation);overlay('CAT NAP');$('pause').textContent='Resume';
+  run.paused=true;run.pausedAt=now;cancelAnimationFrame(animation);hushMusic();overlay('CAT NAP');$('pause').textContent='Resume';
  }else{
-  wakeAudio();run.start+=now-run.pausedAt;run.paused=false;$('pause').textContent='Pause';tick(now);
+  wakeAudio();playMusic();run.start+=now-run.pausedAt;run.paused=false;$('pause').textContent='Pause';tick(now);
  }
 }
 function album(){
@@ -543,11 +572,13 @@ function wardrobe(){
  if(!$('kit').open)$('kit').showModal();
 }
 function updateSound(){$('sound').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(sound));}
-$('sound').onclick=()=>{sound=!sound;save();updateSound();if(sound){wakeAudio();meow();}else audio?.suspend().catch(()=>{});};
+$('sound').onclick=()=>{sound=!sound;save();updateSound();if(sound){wakeAudio();if(run&&!run.paused&&!run.earned)playMusic();else meow();}else{hushMusic();audio?.suspend().catch(()=>{});}};
+$('theme').onclick=()=>{if(themePlaying){hushMusic();return;}if(!sound){sound=true;save();updateSound();}wakeAudio();playMusic(true,true);};
+$('music-retry').onclick=()=>{if(run&&!run.paused&&!run.earned){wakeAudio();playMusic();}};
 $('clobber').onclick=wardrobe;$('start').onclick=start;$('pause').onclick=()=>pause();$('stickers').onclick=album;
-$('end').onclick=()=>{if(!run)return;const wasPaused=run.paused;pause(true);if(!run)return;if(confirm('End this brush? It won’t count unless the timer reaches zero.')){cancelAnimationFrame(animation);run=null;show('home','start');}else if(!wasPaused)pause();};
+$('end').onclick=()=>{if(!run)return;const wasPaused=run.paused;pause(true);if(!run)return;if(confirm('End this brush? It won’t count unless the timer reaches zero.')){cancelAnimationFrame(animation);hushMusic();run=null;show('home','start');}else if(!wasPaused)pause();};
 $('again').onclick=()=>show('home','start');
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});
-window.addEventListener('pagehide',()=>pause(true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(run)pause(true);else hushMusic();}});
+window.addEventListener('pagehide',()=>{if(run)pause(true);else hushMusic();});
 poster();updateHome();updateSound();show('home');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

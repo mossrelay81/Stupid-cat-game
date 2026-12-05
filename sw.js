@@ -1,6 +1,21 @@
 'use strict';
-const KEY='stupid-cats-v4';
-const files=['./','./index.html','./style.css?v=4','./game.js?v=4','./icon.png','./icon-192.png','./manifest.webmanifest','./riley.webp','./orange-cat.webp','./purple-cat.webp','./cat-boss.webp','./umbrella-cat.webp','./box-cat.webp','./sockball.webp','./deflated-cat.webp','./riley-run-a.webp','./riley-run-b.webp','./riley-duck.webp','./riley-cheer.webp'];
+const KEY='stupid-cats-v5';
+const files=['./','./index.html','./style.css?v=5','./game.js?v=5','./icon.png','./icon-192.png','./manifest.webmanifest','./riley.webp','./orange-cat.webp','./purple-cat.webp','./cat-boss.webp','./umbrella-cat.webp','./box-cat.webp','./sockball.webp','./deflated-cat.webp','./riley-run-a.webp','./riley-run-b.webp','./riley-duck.webp','./riley-cheer.webp','./silly-weather.mp3','./cat-scribble.woff'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(KEY).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('stupid-cats-')&&k!==KEY).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));else e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
+async function musicRange(request){
+ const cached=await caches.match('./silly-weather.mp3');if(!cached)return fetch(request);
+ const bytes=await cached.arrayBuffer(),length=bytes.byteLength;
+ const match=/^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('Range')||'');
+ if(!match||(!match[1]&&!match[2]))return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+length}});
+ let start=match[1]?Number(match[1]):Math.max(0,length-Number(match[2]));
+ let end=match[1]&&match[2]?Math.min(length-1,Number(match[2])):length-1;
+ if(start>=length||end<start)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+length}});
+ return new Response(bytes.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+end+'/'+length,'Content-Length':String(end-start+1)}});
+}
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+ if(new URL(e.request.url).pathname.endsWith('/silly-weather.mp3')&&e.request.headers.has('Range')){e.respondWith(musicRange(e.request));return;}
+ if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));
+ else e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});
