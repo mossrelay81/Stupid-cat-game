@@ -17,7 +17,7 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const portrait=matchMedia('(orientation: portrait)');
 const art={}; let menuLoop=0;
 const artVersion=id=>id==='ben'||id==='na'?'?v=2':'';
-if(typeof Image==='function')for(const [id,file] of Object.entries({riley:'riley',orange:'orange-cat',purple:'purple-cat',boss:'cat-boss',runA:'riley-run-a',runB:'riley-run-b',duck:'riley-duck',cheer:'riley-cheer',umbrella:'umbrella-cat',box:'box-cat',sock:'sockball',pancake:'deflated-cat',paul:'crowd-paul',ben:'crowd-ben',na:'crowd-na',maddie:'crowd-maddie',oscar:'crowd-oscar'})){
+if(typeof Image==='function')for(const [id,file] of Object.entries({riley:'riley',orange:'orange-cat',purple:'purple-cat',boss:'cat-boss',runA:'riley-run-a',runB:'riley-run-b',duck:'riley-duck',cheer:'riley-cheer',umbrella:'umbrella-cat',box:'box-cat',sock:'sockball',pancake:'deflated-cat',paul:'crowd-paul',ben:'crowd-ben',na:'crowd-na',maddie:'crowd-maddie',oscar:'crowd-oscar',hollie:'crowd-hollie'})){
  const img=new Image();img.onload=()=>{if(motion.matches&&document.body.dataset.view==='home')poster();};img.src='./'+file+'.webp'+artVersion(id);art[id]=img;
 }
 function sticker(c,id,x,y,width,height,ang=0,mirror=false,hue=0){
@@ -420,10 +420,12 @@ function paint(ms,dt=0){
  const {c,w,h}=playCanvas(),k=scaleAt(w,h),ground=h*.853;
  openField(c,w,h);
  // The crowd is scenery, not a hitbox. Keep it behind both Riley and the cats.
- for(const a of ensemble?.positions(ms,w,h,ground,motion.matches)??[]){
+ const crew=ensemble?.positions(ms,w,h,ground,motion.matches)??[];
+ for(const a of crew){
   waxOval(c,a.x,a.footY+1,a.width*.29,3,'#58485b',.21);
   groundedSticker(c,a);
  }
+ drawAtomicBreath(c,crew.find(a=>a.id==='hollie'),ms,w,h);
 
  const target=laneAt(run.lane,w);
  if(run.width!==w){run.x=run.width?run.x*w/run.width:target;run.width=w;}
@@ -499,7 +501,11 @@ function guestSound(cue){
  }
  if(cue.id==='na'){tone(192,133,.051,'square',.024);tone(351,179,.092,'sawtooth',.019,.092);return;}
  if(cue.id==='maddie'){tone(233,670,.19,'triangle',.045);tone(610,940,.15,'square',.027,.12);return;}
- if(cue.id==='oscar'){[390,523,784].forEach((n,i)=>tone(n,n*1.09,.115,'square',.029,i*.075));}
+ if(cue.id==='hollie'){tone(154,92,.15,'triangle',.034);tone(292,418,.14,'square',.024,.1);return;}
+ if(cue.id==='oscar'){
+  if(/SKREEE|GRAAA/.test(cue.line)){tone(297,780,.095,'square',.038);tone(819,256,.15,'sawtooth',.023,.062);tone(177,103,.11,'triangle',.033,.175);}
+  else [390,523,784].forEach((n,i)=>tone(n,n*1.09,.115,'square',.029,i*.075));
+ }
 }
 function hideGuest(){
  if(!guestCue)return;
@@ -521,14 +527,63 @@ function updateGuest(ms){
  $('guest-line').textContent=cue.line;
  cameo.hidden=false;
 }
+const ATOMIC_START=360000,ATOMIC_CLEAR=10000,ATOMIC_RECHARGE=60000,HEAL_START=300000;
+function drawAtomicBreath(c,hollie,ms,w,h){
+ const age=ms-run.blastAt;
+ if(!hollie||age<0||age>950)return;
+ const direction=hollie.mirror?-1:1,mx=direction*hollie.height*.198,my=-hollie.height*.83;
+ const cos=Math.cos(hollie.tilt),sin=Math.sin(hollie.tilt);
+ const cx=hollie.x+mx*cos-my*sin,cy=hollie.footY+mx*sin+my*cos;
+ const endX=direction>0?w+18:-18,endY=h*.10;
+ const life=1-age/950,reach=motion.matches?1:Math.min(1,age/100+.15);
+ const ex=cx+(endX-cx)*reach,ey=cy+(endY-cy)*reach;
+ const midX=cx+(ex-cx)*.57,midY=cy+(ey-cy)*.57;
+ c.save();c.globalAlpha=motion.matches?.65:Math.min(.92,life+.14);
+ function beam(spread,color){
+  shape(c,[[cx,cy],[midX,midY-spread*.66],[ex,ey-spread],[ex,ey+spread*.68],[midX,midY+spread*.54]],color,color,2.2);
+ }
+ beam(Math.max(12,h*.065),'#296dbb');beam(Math.max(8,h*.040),'#39baff');beam(Math.max(3,h*.019),'#b2f5ff');
+ for(let i=0;i<6;i++){
+  const k=(i+1)/7,j=(i%2===0?-1:1)*(7+i*2),x=cx+(ex-cx)*k,y=cy+(ey-cy)*k+j;
+  shape(c,[[x,y],[x+(ex-cx)*.05,y-4],[x+(ex-cx)*.095,y-7]],null,i%2?'#b9faff':'#52cbff',2);
+ }
+ c.restore();
+}
+function updateBreather(ms){
+ const minute=Math.floor(ms/60000);
+ if(ms>=HEAL_START&&minute>run.lastHealMinute){
+  const steps=minute-Math.max(4,run.lastHealMinute),hp=Math.min(MAX_LIVES,run.lives+steps);
+  run.lastHealMinute=minute;
+  if(hp>run.lives){run.lives=hp;updateLives(hp);tone(523,680,.13,'triangle',.037);tone(680,930,.18,'triangle',.032,.11);}
+ }
+ const panel=$('atomic-panel'),btn=$('atomic-breath'),count=$('atomic-countdown');
+ panel.hidden=ms<ATOMIC_START;
+ const clear=ms<run.clearUntil,recharge=Math.max(0,Math.ceil((run.blastReadyAt-ms)/1000));
+ btn.disabled=run.paused||clear||recharge>0;
+ const label=recharge>0?'Recharge '+recharge+'s':'Atomic Breath';
+ if(btn.textContent!==label)btn.textContent=label;
+ const countLabel=clear?'Cat-free: '+Math.ceil((run.clearUntil-ms)/1000)+'s':'';
+ if(count.textContent!==countLabel)count.textContent=countLabel;
+ count.hidden=!clear;
+}
+function fireAtomic(){
+ if(!run||run.paused||document.hidden)return;
+ const now=Math.max(0,performance.now()-run.start);
+ if(now<ATOMIC_START||now<run.blastReadyAt)return;
+ run.blastAt=now;run.clearUntil=now+ATOMIC_CLEAR;run.blastReadyAt=now+ATOMIC_RECHARGE;
+ run.cats=[];run.spawn=run.clearUntil;run.quip='';run.quipAt=-9999;
+ tone(120,56,.36,'sawtooth',.033);tone(244,114,.33,'triangle',.051,.04);tone(540,980,.23,'square',.026,.14);
+ updateBreather(now);
+}
 function tick(now){
  if(!run||run.paused)return;
  const ms=Math.max(0,now-run.start),dt=Math.min(85,Math.max(0,now-run.last));
  run.last=now;
+ updateBreather(ms);
  const secs=Math.floor(ms/1000);
  if(secs!==lastRead){lastRead=secs;$('time').textContent=timeText(ms);if(ms>6500)$('play').classList.add('seen-controls');}
  // The first cat teaches the player to move, then the weather builds steadily.
- if(ms>=run.spawn){
+ if(ms>=run.spawn&&ms>=run.clearUntil){
   const cat=newCat(ms,run.random,run.serial++);
   if(cat.id===0)cat.lane=Math.floor(LANES/2);
   else if(run.random()<.19+pressure(ms)*.15)cat.lane=run.lane;
@@ -547,7 +602,7 @@ function start(raw=player){
  player=name;field.value=name;saveScores();wakeAudio();
  const now=performance.now();
  run={player:name,start:now,last:now,paused:false,pausedAt:0,lane:3,lives:MAX_LIVES,width:0,x:0,facing:false,
-  spawn:480,serial:0,cats:[],safeUntil:-1,ouch:-9999,quipAt:-9999,quip:'',random:rng(Math.floor(Math.random()*2147483647))};
+  spawn:480,serial:0,cats:[],blastAt:-Infinity,clearUntil:0,blastReadyAt:0,lastHealMinute:4,safeUntil:-1,ouch:-9999,quipAt:-9999,quip:'',random:rng(Math.floor(Math.random()*2147483647))};
  lastRead=-1;lastGuestSound='';musicAt=0;noteIndex=0;updateLives(MAX_LIVES);$('speech').hidden=true;$('pause').textContent='Pause';
  $('overlay').hidden=true;$('quit').hidden=true;$('pause-title').hidden=true;$('play').classList.remove('seen-controls');
  show('play','pause');playMusic(true);tick(now);
@@ -563,7 +618,7 @@ function pause(force=false){
  const now=performance.now(),overlay=$('overlay');
  if(!run.paused){
   run.paused=true;run.pausedAt=now;cancelAnimationFrame(animation);hushMusic();
-  hideGuest();overlay.textContent='CAT NAP';overlay.hidden=false;$('speech').hidden=true;$('pause').textContent='Resume';$('quit').hidden=false;$('pause-title').hidden=false;
+  hideGuest();updateBreather(run.pausedAt-run.start);overlay.textContent='CAT NAP';overlay.hidden=false;$('speech').hidden=true;$('pause').textContent='Resume';$('quit').hidden=false;$('pause-title').hidden=false;
  }else{
   wakeAudio();run.start+=now-run.pausedAt;run.last=now;run.paused=false;
   playMusic();overlay.hidden=true;$('pause').textContent='Pause';$('quit').hidden=true;$('pause-title').hidden=true;tick(now);
@@ -576,6 +631,7 @@ $('theme').onclick=()=>{if(themePlaying){allowHomeMusic=false;hushMusic();return
 $('music-retry').onclick=()=>{if(run&&!run.paused){wakeAudio();playMusic();}};
 $('start-form').onsubmit=e=>{e.preventDefault();start($('player-name').value);};
 $('pause').onclick=()=>pause();
+$('atomic-breath').onclick=fireAtomic;
 $('quit').onclick=()=>{if(run?.paused)finish(run.pausedAt-run.start);};
 $('pause-title').onclick=()=>{if(run?.paused)finish(run.pausedAt-run.start,true);};
 $('left').onclick=()=>move(-1);$('right').onclick=()=>move(1);
@@ -586,6 +642,7 @@ document.addEventListener('keydown',e=>{
  if(!run||e.altKey||e.metaKey||e.ctrlKey)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='a'||e.key==='d'){
   e.preventDefault();move(e.key==='ArrowLeft'||e.key==='a'?-1:1);
+ }else if(e.key.toLowerCase()==='b'&&!e.repeat){fireAtomic();
  }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();pause();}
 });
 // CSS rotates the layout itself, independent of the phone’s orientation lock.

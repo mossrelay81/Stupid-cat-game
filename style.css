@@ -333,3 +333,10 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
  #sideways-screen[data-flip=left] #online-board{transform:translate(-50%,-50%) rotate(-90deg)}
  #online-ranking{max-height:min(44vw,280px)}
 }
+
+/* Thumb-reachable without sweeping a flash across the game. */
+#atomic-panel[hidden],#atomic-countdown[hidden]{display:none}
+#atomic-panel{position:absolute;z-index:5;right:max(12px,var(--safe-right,0px));bottom:calc(max(7px,var(--safe-bottom,0px)) + 22px);text-align:right;pointer-events:none}
+#play #atomic-breath{min-height:44px;padding:.45rem .70rem;white-space:nowrap;background:#bcecff;color:#253d72;border-color:#365488;pointer-events:auto;touch-action:manipulation}
+#play #atomic-breath:disabled{opacity:.79;background:#e3deee;color:#392e59;pointer-events:none}
+#atomic-countdown{display:table;margin:0 0 6px auto;border:2px solid #416a9a;border-radius:42% 36% 41% 34% / 41% 33% 44% 36%;background:#e2f8ff;color:#253f71;padding:4px 10px;font-size:clamp(16px,2.6vmin,22px);line-height:1.04}
