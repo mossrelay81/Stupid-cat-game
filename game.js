@@ -16,7 +16,7 @@ function show(view,focus){for(const id of ['home','play','win'])$(id).hidden=id!
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const portrait=matchMedia('(orientation: portrait)');
 const art={}; let menuLoop=0;
-if(typeof Image==='function')for(const [id,file] of Object.entries({riley:'riley',orange:'orange-cat',purple:'purple-cat',boss:'cat-boss',runA:'riley-run-a',runB:'riley-run-b',duck:'riley-duck',cheer:'riley-cheer',umbrella:'umbrella-cat',box:'box-cat',sock:'sockball',pancake:'deflated-cat'})){
+if(typeof Image==='function')for(const [id,file] of Object.entries({riley:'riley',orange:'orange-cat',purple:'purple-cat',boss:'cat-boss',runA:'riley-run-a',runB:'riley-run-b',duck:'riley-duck',cheer:'riley-cheer',umbrella:'umbrella-cat',box:'box-cat',sock:'sockball',pancake:'deflated-cat',paul:'crowd-paul',ben:'crowd-ben',na:'crowd-na',maddie:'crowd-maddie'})){
  const img=new Image();img.onload=()=>{if(motion.matches&&document.body.dataset.view==='home')poster();};img.src='./'+file+'.webp';art[id]=img;
 }
 function sticker(c,id,x,y,width,height,ang=0,mirror=false,hue=0){
@@ -412,6 +412,12 @@ function paint(ms,dt=0){
  if(!run)return;
  const {c,w,h}=playCanvas(),k=scaleAt(w,h),ground=h*.853;
  openField(c,w,h);
+ // The crowd is scenery, not a hitbox. Keep it behind both Riley and the cats.
+ for(const a of ensemble?.positions(ms,w,h,ground,motion.matches)??[]){
+  waxOval(c,a.x,a.y+a.height*.48,a.width*.29,3,'#58485b',.18);
+  sticker(c,a.id,a.x,a.y,a.width,a.height,a.tilt,a.mirror);
+ }
+
  const target=laneAt(run.lane,w);
  if(run.width!==w){run.x=run.width?run.x*w/run.width:target;run.width=w;}
  const old=run.x,delta=target-old,travel=w*dt*.00162;
@@ -474,25 +480,24 @@ function finish(ms){
  renderScores('result-ranking');show('win','winTitle');
  if(record)chime();else poof();
 }
-const GUEST_PERIOD=60000,GUEST_INTRO=3000,GUEST_END=5300;
-const guest=globalThis.rileyGuest??null;
+const ensemble=globalThis.rileyCast??null;
 let guestCue='';
-if(guest)$('guest-art').src=guest.image;
 function hideGuest(){
- if(!guest||!guestCue)return;
+ if(!guestCue)return;
  $('guest-cameo').hidden=true;$('guest-line').textContent='';guestCue='';
 }
 function updateGuest(ms){
- if(!guest||ms<GUEST_PERIOD){hideGuest();return;}
- const age=ms%GUEST_PERIOD;
- if(age>=GUEST_END){hideGuest();return;}
- const reply=age>=GUEST_INTRO,key=Math.floor(ms/GUEST_PERIOD)+':'+String(reply);
+ const cue=ensemble?.cue(ms);
+ if(!cue){hideGuest();return;}
+ const key=cue.name+':'+cue.line;
  if(key===guestCue)return;
  guestCue=key;
- const cameo=$('guest-cameo');
- cameo.dataset.reply=String(reply);
- $('guest-name').textContent=reply?guest.replyName:guest.name;
- $('guest-line').textContent=reply?guest.reply:guest.line;
+ const cameo=$('guest-cameo'),image=$('guest-art');
+ const src=cue.id==='paul'?'./cameo-card-guest.webp':'./crowd-'+cue.id+'.webp';
+ if(image.getAttribute?.('src')!==src)image.src=src;
+ cameo.dataset.reply=String(!!cue.reply);
+ $('guest-name').textContent=cue.name;
+ $('guest-line').textContent=cue.line;
  cameo.hidden=false;
 }
 function tick(now){
