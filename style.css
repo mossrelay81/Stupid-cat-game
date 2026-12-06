@@ -233,3 +233,27 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
 #leaderboard p{font-size:.94rem}
 #storage-warning{position:relative;z-index:6}
 @media(max-height:350px) and (orientation:landscape){#home .home-stage{height:58svh}.title-actions{margin-top:3px}.title-actions button{min-height:36px}.toolbar button{min-height:36px}#home .copy{margin:3px 0}.survival-controls{right:calc(max(7px,env(safe-area-inset-right)) + 78px)}}
+
+/* No viewport-wide tap or focus flash; the keyboard still gets a small cue. */
+#play .tap-field,#play .tap-field button{-webkit-tap-highlight-color:transparent;touch-action:none}
+#play .tap-field button:is(:active,:focus,:focus-visible){
+ outline:0;box-shadow:none;background:transparent;translate:none;scale:1;transform:none
+}
+#play .tap-field button:active span,#play.seen-controls .tap-field button:active span{opacity:.48}
+#play .tap-field button:focus-visible:not(:active) span{opacity:1;outline:3px dotted #6c4273;outline-offset:4px;border-radius:36% 48% 42% 52% / 57% 41% 51% 45%}
+.tap-field button span,.tap-field button{transition:none!important;animation:none!important}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden;padding:0;margin:-1px}
+.survival-hud>.heart-panel{position:relative;padding:6px clamp(6px,1.5vw,15px) 7px;rotate:1deg}
+.heart-symbol{position:absolute;width:0;height:0;pointer-events:none}
+#hearts{display:flex;align-items:center;gap:clamp(1px,.52vw,5px)}
+.life-heart{width:clamp(15px,3.6vw,29px);height:auto;overflow:visible;transform:rotate(-6deg);--heart-fill:#f18398;--heart-edge:#63294b;--heart-wax:#ffc6a6}
+.life-heart:nth-child(2n){transform:rotate(7deg) translateY(1px)}
+.life-heart:nth-child(3n){transform:rotate(-2deg) translateY(-1px)}
+.life-heart .heart-body,.heart-body{fill:var(--heart-fill,#f18398);stroke:var(--heart-edge,#63294b);stroke-width:2}
+.heart-hatch{stroke:var(--heart-wax,#ffc6a6);stroke-width:1.1;opacity:.83}
+.life-heart.spent{--heart-fill:#fff0cc;--heart-edge:#b38a91;--heart-wax:#d2b3a0}
+#speech{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-100%);padding:8px 13px 9px;
+ max-width:min(79vw,260px);white-space:nowrap;font-size:clamp(16px,3.2vw,23px);line-height:1.05;color:#3c1b36;text-align:center;
+ background:#fff7d9;border:2px solid #55304e;border-radius:42% 35% 39% 35% / 38% 43% 36% 48%;box-shadow:2px 2px #753e7040}
+#speech svg{width:27px;height:15px;position:absolute;top:calc(100% - 2px);left:var(--tail-x,50%);transform:translateX(-50%);display:block;overflow:visible}
+@media(max-width:600px) and (orientation:landscape){.survival-hud{gap:3px}.survival-hud #time{font-size:1.31rem}.survival-hud>div{padding-inline:8px}.life-heart{width:clamp(13px,3.4vw,20px)}#hearts{gap:1px}}
