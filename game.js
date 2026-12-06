@@ -12,7 +12,7 @@ try{
 }catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...settings,sound}));}catch{}}
 function saveScores(){try{localStorage.setItem(SCORE_KEY,JSON.stringify({player,scores}));}catch{$('storage-warning').hidden=false;}}
-function show(view,focus){for(const id of ['home','play','win'])$(id).hidden=id!==view;document.body.dataset.view=view;if(view==='home'&&!menuLoop)menuLoop=requestAnimationFrame(animateMenu);if(focus&&!portrait.matches)$(focus).focus({preventScroll:true});}
+function show(view,focus){for(const id of ['home','play','win'])$(id).hidden=id!==view;document.body.dataset.view=view;$('sideways-screen').scrollTo?.(0,0);if(view==='home'&&!menuLoop)menuLoop=requestAnimationFrame(animateMenu);if(focus)$(focus).focus({preventScroll:true});}
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const portrait=matchMedia('(orientation: portrait)');
 const art={}; let menuLoop=0;
@@ -186,7 +186,7 @@ function poster(t=0){
  scribble(c,'meow???',382,62,21,'#523b9d');
 }
 function animateMenu(ms){
- if(document.body.dataset.view!=='home'||portrait.matches){menuLoop=0;return;}
+ if(document.body.dataset.view!=='home'){menuLoop=0;return;}
  poster(ms/1000);menuLoop=motion.matches?0:requestAnimationFrame(animateMenu);
 }
 let audio=null,musicAt=-1,noteIndex=0;
@@ -210,9 +210,9 @@ function musicResult(active){
  $('music-retry').hidden=active||!sound||!run||run.paused;
 }
 function playMusic(reset=false,theme=false){
- if(!sound||document.hidden||portrait.matches)return;
+ if(!sound||document.hidden)return;
  const ticket=++playId, wasPlaying=mediaMusic&&(loopInUse||!chip?.paused);
- const valid=()=>ticket===playId&&sound&&!document.hidden&&!portrait.matches;
+ const valid=()=>ticket===playId&&sound&&!document.hidden;
  if(reset||theme)musicRate=1;
  musicTarget=theme?'title':'run';
  musicResult(wasPlaying);
@@ -349,11 +349,12 @@ function scuttle(c,a,k){
 }
 function playCanvas(){
  const e=$('weather'),c=e.getContext('2d');
- const rect=e.getBoundingClientRect?.();
- if(!rect||!rect.width||!rect.height)return {c,w:e.width,h:e.height};
- // Render at CSS size (up to 1.5x backing pixels) so mobile portrait and
- // desktop landscape keep the same round shapes and don't distort sprites.
- const w=Math.round(rect.width),h=Math.round(rect.height),r=Math.min(1.5,window.devicePixelRatio||1);
+ // clientWidth/Height are pre-transform CSS pixels, not the rotated bounding box.
+ const rect=e.getBoundingClientRect?.(),rotated=portrait.matches;
+ const width=e.clientWidth||(rotated?rect?.height:rect?.width),
+       height=e.clientHeight||(rotated?rect?.width:rect?.height);
+ if(!width||!height)return {c,w:e.width,h:e.height};
+ const w=Math.round(width),h=Math.round(height),r=Math.min(1.5,window.devicePixelRatio||1);
  const pw=Math.round(w*r),ph=Math.round(h*r);
  if(e.width!==pw||e.height!==ph){e.width=pw;e.height=ph;}
  c.setTransform(r,0,0,r,0,0);return {c,w,h};
@@ -493,7 +494,7 @@ function tick(now){
  if(run){soundtrack(ms);animation=requestAnimationFrame(tick);}
 }
 function start(raw=player){
- if(run||portrait.matches)return;
+ if(run)return;
  const name=cleanName(raw),field=$('player-name');
  if(!name){field.value='';field.reportValidity?.();field.focus();return;}
  player=name;field.value=name;saveScores();wakeAudio();
@@ -505,13 +506,13 @@ function start(raw=player){
  show('play','pause');playMusic(true);tick(now);
 }
 function move(dir){
- if(!run||run.paused||portrait.matches||document.hidden)return;
+ if(!run||run.paused||document.hidden)return;
  const lane=Math.max(0,Math.min(LANES-1,run.lane+dir));
  if(lane===run.lane)return;
  run.lane=lane;
 }
 function pause(force=false){
- if(!run||run.paused&&(force||portrait.matches))return;
+ if(!run||run.paused&&(force))return;
  const now=performance.now(),overlay=$('overlay');
  if(!run.paused){
   run.paused=true;run.pausedAt=now;cancelAnimationFrame(animation);hushMusic();
@@ -534,24 +535,27 @@ $('again').onclick=()=>start();
 $('change-name').onclick=goHome;
 $('scores').onclick=()=>{renderScores('ranking');$('leaderboard').showModal();};
 document.addEventListener('keydown',e=>{
- if(!run||portrait.matches||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(!run||e.altKey||e.metaKey||e.ctrlKey)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='a'||e.key==='d'){
   e.preventDefault();move(e.key==='ArrowLeft'||e.key==='a'?-1:1);
  }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();pause();}
 });
+// CSS rotates the layout itself, independent of the phone’s orientation lock.
+const directionKey='stupid-cat-side';
+const gameSurface=$('sideways-screen');
+try{gameSurface.dataset.flip=localStorage.getItem(directionKey)==='left'?'left':'right';}catch{gameSurface.dataset.flip='right';}
+$('flip').onclick=()=>{
+ gameSurface.dataset.flip=gameSurface.dataset.flip==='left'?'right':'left';
+ try{localStorage.setItem(directionKey,gameSurface.dataset.flip);}catch{}
+};
 function syncOrientation(){
- const upright=portrait.matches;
- $('game-book').inert=upright;
- if(upright){
-  $('rotate-copy').textContent=run?'Your run is paused. Turn sideways, then tap Resume.':'Riley only dodges cats in landscape.';
-  if($('leaderboard').open)$('leaderboard').close();
-  if(run)pause(true);else hushMusic();
-  audio?.suspend().catch(()=>{});
- }else if(run?.paused)$('pause').focus({preventScroll:true});
- else if(!run&&document.body.dataset.view==='home'){
+ // The transparent left/right buttons are children of this same surface, so
+ // native hit-testing follows the visible halves, including the opposite flip.
+ if(!run&&document.body.dataset.view==='home'){
   if(!menuLoop)menuLoop=requestAnimationFrame(animateMenu);
   poster();openMusic();
  }
+ if(run?.paused){const elapsed=run.pausedAt-run.start;paint(elapsed,0);}
 }
 if(portrait.addEventListener)portrait.addEventListener('change',syncOrientation);
 else portrait.addListener?.(syncOrientation);
