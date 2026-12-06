@@ -316,3 +316,20 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
 #guest-cameo[data-reply=true] #guest-art{transform:rotate(-7deg);opacity:.8}
 @keyframes guest-peek{from{transform:translateX(35%) rotate(6deg);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#guest-cameo{animation:none}}
+
+/* Optional public board; use the same sideways sheet as local scores. */
+#online-board{width:min(90vw,540px);max-height:86svh;padding:14px 18px;overflow:auto}
+#online-board h2{font-size:clamp(1.36rem,4.5svh,2.1rem);margin:0 72px 4px 0}
+#online-board p{font-size:1rem;margin:5px 0 9px}
+#online-form label{display:block;line-height:1.1;font-size:1rem;margin-bottom:5px}
+#online-form[hidden],#online-submit[hidden],#online-remove[hidden],#post-score[hidden]{display:none}
+.online-actions{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.online-actions input{min-width:130px;flex:1 1 160px;max-width:100%;font-size:max(16px,1rem)}
+.online-actions button{font-size:1rem;min-height:38px}
+#online-status{min-height:1.2em;color:#68435c}
+#online-ranking{max-height:min(41svh,360px)}
+@media(orientation:portrait){
+ #online-board{position:fixed;inset:auto;left:50%;top:50%;margin:0;width:min(88vh,525px);max-width:min(88vh,525px);max-height:87vw;transform:translate(-50%,-50%) rotate(90deg)}
+ #sideways-screen[data-flip=left] #online-board{transform:translate(-50%,-50%) rotate(-90deg)}
+ #online-ranking{max-height:min(44vw,280px)}
+}

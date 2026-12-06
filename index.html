@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff1cc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stupid Cat Game"><title>Stupid Cat Game: Riley vs. The Sky</title><link rel="preload" href="./cat-scribble.woff" as="font" type="font/woff" crossorigin><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css?v=13"><script defer src="./loop-score.js?v=10"></script><script defer src="./cast.js?v=2"></script><script defer src="./game.js?v=15"></script></head><body>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff1cc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stupid Cat Game"><title>Stupid Cat Game: Riley vs. The Sky</title><link rel="preload" href="./cat-scribble.woff" as="font" type="font/woff" crossorigin><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css?v=16"><script defer src="./loop-score.js?v=10"></script><script defer src="./cast.js?v=2"></script><script defer src="./game.js?v=16"></script><script defer src="./online-scores.js?v=1"></script></head><body>
 <audio id="chip-score" preload="auto" loop src="./silly-weather.mp3"></audio>
 <div id="sideways-screen"><button id="flip" type="button" aria-label="Flip the sideways screen">Flip sideways</button>
 <main class="book" id="game-book">
@@ -10,7 +10,7 @@
 <h1 id="title" aria-label="Stupid Cat Game"><span>STUPID</span><br><em>CAT GAME</em></h1>
 <p class="copy">Nine lives. Tap left or right to dodge. Outlast the cats.</p>
 <form id="start-form"><label for="player-name">Player name</label><div class="name-row"><input id="player-name" maxlength="22" required autocomplete="nickname" autocapitalize="words" placeholder="Your name"><button class="main-button" id="start" type="submit">Play</button></div></form>
-<div class="title-actions"><button id="scores">High scores</button><button id="theme" aria-pressed="false">Tap for silly music</button></div>
+<div class="title-actions"><button id="scores">Local scores</button><button id="online-scores" type="button">Online leaderboard</button><button id="theme" aria-pressed="false">Tap for silly music</button></div>
 </div>
 </section>
 <section id="play" hidden aria-label="Cat dodging game">
@@ -26,10 +26,22 @@
 <section id="win" hidden aria-labelledby="winTitle">
 <div class="result-column">
 <p class="eyebrow">CAT WEATHER INCIDENT REPORT</p><h2 id="winTitle" tabindex="-1">SQUASHED!</h2>
-<p id="winLine" class="copy" aria-live="polite"></p><div class="title-actions"><button id="again" class="main-button">Play again</button><button id="change-name">Title Screen</button></div>
+<p id="winLine" class="copy" aria-live="polite"></p><div class="title-actions"><button id="again" class="main-button">Play again</button><button id="change-name">Title Screen</button><button id="post-score" type="button" hidden>Post score online</button></div>
 </div>
 <div class="leaderboard-panel"><h2>HIGH SCORES</h2><ol id="result-ranking" class="rank-list"></ol></div>
 </section>
 <dialog id="leaderboard"><form method="dialog"><button class="close" aria-label="Close high scores">Close</button></form><h2>HIGH SCORES</h2><p>Best run per player on this device.</p><ol id="ranking" class="rank-list"></ol></dialog>
+<dialog id="online-board" aria-labelledby="online-title">
+ <form method="dialog"><button class="close" aria-label="Close online leaderboard">Close</button></form>
+ <h2 id="online-title">ONLINE LEADERBOARD</h2>
+ <p>Only nicknames and survival times are public.</p>
+ <form id="online-form">
+  <label for="online-nickname">Public nickname (not your full name)</label>
+  <div class="online-actions"><input id="online-nickname" maxlength="18" minlength="2" autocomplete="off" autocapitalize="off" required placeholder="e.g. Cat Dodger">
+  <button type="submit" id="online-submit" hidden>Post score</button><button type="button" id="online-remove" hidden>Remove my score</button></div>
+ </form>
+ <p id="online-status" role="status" aria-live="polite"></p>
+ <ol id="online-ranking" class="rank-list" aria-label="Top twenty online scores"></ol>
+</dialog>
 <p id="storage-warning" role="status" hidden>This browser won’t save high scores.</p>
 </main></div></body></html>

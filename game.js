@@ -485,6 +485,7 @@ function finish(ms,toTitle=false){
  cancelAnimationFrame(animation);hushMusic();hideGuest();run=null;
  if(toTitle){goHome();return;}
  $('winLine').textContent=name+' survived '+timeText(duration,true)+(record?'. New personal best!':'.');
+ const post=$('post-score');post.hidden=duration<1000;post.dataset.score=String(duration);
  renderScores('result-ranking');show('win','winTitle');
  if(record)chime();else poof();
 }
