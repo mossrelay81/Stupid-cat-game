@@ -191,3 +191,45 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
  #home .main-button{min-height:43px;margin-top:5px}
  #home .theme-button{min-height:37px;margin:0 auto;padding-block:4px}
 }
+
+/* Survival edition: bigger field, smaller sprites, only time and lives. */
+@media(orientation:landscape){
+ body[data-view=home] .book,body[data-view=win] .book{width:min(96%,1010px);max-width:none;padding:8px clamp(14px,4vw,45px) 14px}
+ #home:not([hidden]),#win:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;column-gap:clamp(12px,4vw,42px);align-items:center}
+ #home>.survival-intro{grid-column:2;grid-row:1;min-width:0;text-align:left}
+ #home .home-stage{grid-column:1;grid-row:1;height:clamp(165px,67svh,490px);min-height:0}
+ #home .home-stage canvas{object-fit:contain}
+ #home #title{font-size:clamp(2.10rem,10svh,5.3rem);line-height:.88;letter-spacing:-.053em}
+ #home .copy{margin:8px 0;font-size:clamp(.98rem,3.56svh,1.24rem)}
+ #home .eyebrow{font-size:clamp(.65rem,2.65svh,.91rem);margin-block:5px 8px}
+ #start-form label{font-size:.92rem;display:block;margin:0 0 3px 4px}
+ .name-row{display:flex;align-items:center;gap:6px}
+ .name-row input{min-width:0;flex:1;color:#572844;background:var(--doodle-frame) center/100% 100% no-repeat;border:0;padding:8px 12px;min-height:44px;font-size:16px}
+ .name-row button.main-button{margin:0;width:auto;padding-inline:clamp(13px,4vw,25px);min-height:44px}
+ .title-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px}
+ .title-actions button{margin:0;min-height:42px}
+ .title-actions button.main-button{width:auto}
+ .result-column{padding:12px 0 20px}
+ #win h2{font-size:clamp(1.35rem,5.8svh,3.5rem);margin:8px 0}
+ .leaderboard-panel{padding:14px;background:var(--doodle-frame) center/100% 100% no-repeat}
+}
+.survival-hud{z-index:4;pointer-events:none;position:absolute;top:max(9px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:6px;align-items:center;color:#552846}
+.survival-hud>div{background:var(--doodle-frame) center/100% 100% no-repeat;padding:7px 14px 8px;line-height:1}
+.survival-hud #time{font-size:clamp(1.55rem,4.3vw,2.35rem);text-shadow:1px 1px #efb266;rotate:-3deg}
+.survival-hud #lives{rotate:2deg;font-size:clamp(1.16rem,3.2vw,1.78rem)}
+.tap-field{position:absolute;z-index:2;inset:0;display:grid;grid-template-columns:1fr 1fr;touch-action:manipulation}
+#play .tap-field button{appearance:none;background:transparent;border:0;display:flex;box-shadow:none;align-items:end;justify-content:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0 0 max(8px,env(safe-area-inset-bottom));border-radius:0;rotate:none;transform:none}
+.tap-field button span{pointer-events:none;color:#64446d;font-size:clamp(.85rem,2vw,1.2rem);text-decoration:underline wavy #a878a08a;text-underline-offset:3px}
+#play.seen-controls .tap-field button span{opacity:.18}
+#play .tap-field button:active span,#play .tap-field button:focus-visible span{opacity:1}
+.survival-controls{position:absolute;z-index:5;display:flex;gap:3px;top:max(8px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 91px)}
+.survival-controls button{min-height:39px;padding:6px 12px;font-size:1rem}
+.rank-list{margin:4px 0 0;padding:0 0 0 1.75em;text-align:left;max-height:min(45svh,380px);overflow:auto}
+.rank-list li{padding:3px 5px;overflow-wrap:anywhere}
+.rank-list li span{display:inline-block;max-width:65%;vertical-align:top}
+.rank-list li b{float:right;color:#8b3260;padding-left:8px}
+#leaderboard{min-width:min(88vw,360px);padding:17px 20px}
+#leaderboard h2{font-size:clamp(1.45rem,6svh,2.7rem)}
+#leaderboard p{font-size:.94rem}
+#storage-warning{position:relative;z-index:6}
+@media(max-height:350px) and (orientation:landscape){#home .home-stage{height:58svh}.title-actions{margin-top:3px}.title-actions button{min-height:36px}.toolbar button{min-height:36px}#home .copy{margin:3px 0}.survival-controls{right:calc(max(7px,env(safe-area-inset-right)) + 78px)}}

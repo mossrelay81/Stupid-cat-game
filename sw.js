@@ -1,6 +1,6 @@
 'use strict';
-const KEY='stupid-cats-v8';
-const files=['./','./index.html','./style.css?v=8','./game.js?v=8','./icon.png','./icon-192.png','./manifest.webmanifest','./riley.webp','./orange-cat.webp','./purple-cat.webp','./cat-boss.webp','./umbrella-cat.webp','./box-cat.webp','./sockball.webp','./deflated-cat.webp','./riley-run-a.webp','./riley-run-b.webp','./riley-duck.webp','./riley-cheer.webp','./silly-weather.mp3','./cat-scribble.woff'];
+const KEY='stupid-cats-v9';
+const files=['./','./index.html','./style.css?v=9','./game.js?v=9','./icon.png','./icon-192.png','./manifest.webmanifest','./riley.webp','./orange-cat.webp','./purple-cat.webp','./cat-boss.webp','./umbrella-cat.webp','./box-cat.webp','./sockball.webp','./deflated-cat.webp','./riley-run-a.webp','./riley-run-b.webp','./riley-duck.webp','./riley-cheer.webp','./silly-weather.mp3','./cat-scribble.woff'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(KEY).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('stupid-cats-')&&k!==KEY).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 async function musicRange(request){
