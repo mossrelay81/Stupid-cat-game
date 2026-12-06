@@ -469,10 +469,31 @@ function finish(ms){
   scores=scores.filter(e=>e.name.toLowerCase()!==key);
   scores.push({name,ms:duration});scores.sort((a,b)=>b.ms-a.ms);scores=scores.slice(0,25);saveScores();
  }
- cancelAnimationFrame(animation);hushMusic();run=null;
+ cancelAnimationFrame(animation);hushMusic();hideGuest();run=null;
  $('winLine').textContent=name+' survived '+timeText(duration,true)+(record?'. New personal best!':'.');
  renderScores('result-ranking');show('win','winTitle');
  if(record)chime();else poof();
+}
+const GUEST_PERIOD=60000,GUEST_INTRO=3000,GUEST_END=5300;
+const guest=globalThis.rileyGuest??null;
+let guestCue='';
+if(guest)$('guest-art').src=guest.image;
+function hideGuest(){
+ if(!guest||!guestCue)return;
+ $('guest-cameo').hidden=true;$('guest-line').textContent='';guestCue='';
+}
+function updateGuest(ms){
+ if(!guest||ms<GUEST_PERIOD){hideGuest();return;}
+ const age=ms%GUEST_PERIOD;
+ if(age>=GUEST_END){hideGuest();return;}
+ const reply=age>=GUEST_INTRO,key=Math.floor(ms/GUEST_PERIOD)+':'+String(reply);
+ if(key===guestCue)return;
+ guestCue=key;
+ const cameo=$('guest-cameo');
+ cameo.dataset.reply=String(reply);
+ $('guest-name').textContent=reply?guest.replyName:guest.name;
+ $('guest-line').textContent=reply?guest.reply:guest.line;
+ cameo.hidden=false;
 }
 function tick(now){
  if(!run||run.paused)return;
@@ -491,7 +512,7 @@ function tick(now){
  }
  run.cats=run.cats.filter(cat=>ms-cat.at<cat.duration*1000+1750);
  paint(ms,dt);
- if(run){soundtrack(ms);animation=requestAnimationFrame(tick);}
+ if(run){updateGuest(ms);soundtrack(ms);animation=requestAnimationFrame(tick);}
 }
 function start(raw=player){
  if(run)return;
@@ -516,7 +537,7 @@ function pause(force=false){
  const now=performance.now(),overlay=$('overlay');
  if(!run.paused){
   run.paused=true;run.pausedAt=now;cancelAnimationFrame(animation);hushMusic();
-  overlay.textContent='CAT NAP';overlay.hidden=false;$('speech').hidden=true;$('pause').textContent='Resume';$('quit').hidden=false;
+  hideGuest();overlay.textContent='CAT NAP';overlay.hidden=false;$('speech').hidden=true;$('pause').textContent='Resume';$('quit').hidden=false;
  }else{
   wakeAudio();run.start+=now-run.pausedAt;run.last=now;run.paused=false;
   playMusic();overlay.hidden=true;$('pause').textContent='Pause';$('quit').hidden=true;tick(now);

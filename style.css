@@ -297,3 +297,22 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
  }
  #flip:active{translate:-50% 0}
 }
+
+/* A little crayon cameo at the paper's edge, clear of the HUD and tap targets. */
+#guest-cameo[hidden]{display:none}
+#guest-cameo{position:absolute;top:calc(max(8px,var(--safe-top,0px)) + 48px);right:max(6px,var(--safe-right,0px));
+ z-index:3;width:min(34%,240px);display:flex;align-items:center;justify-content:flex-end;gap:4px;
+ pointer-events:none;user-select:none;animation:guest-peek .25s ease-out both}
+#guest-art{order:2;width:34%;max-width:85px;height:auto;object-fit:contain;rotate:5deg}
+.guest-bubble{position:relative;min-width:0;background:#fff7d9;color:#3c1b36;padding:6px 10px 8px;
+ border:2px solid #55304e;border-radius:40% 35% 34% 31% / 32% 44% 39% 44%;
+ box-shadow:2px 2px #753e7040;line-height:1.04;rotate:-3deg;text-align:center;
+ font-size:clamp(16px,2.5vmin,22px);overflow-wrap:break-word}
+.guest-bubble:after{content:'';position:absolute;right:-7px;top:50%;width:10px;height:9px;
+ background:#fff7d9;border:2px solid #55304e;border-left:0;border-radius:0 56% 71% 0;rotate:-12deg}
+.guest-bubble small{display:block;color:#713166;font-size:.78em;margin-bottom:1px}
+#guest-cameo[data-reply=true] .guest-bubble{background:#fff0d1;color:#692953;rotate:2deg}
+#guest-cameo[data-reply=true] .guest-bubble:after{display:none}
+#guest-cameo[data-reply=true] #guest-art{transform:rotate(-7deg);opacity:.8}
+@keyframes guest-peek{from{transform:translateX(35%) rotate(6deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#guest-cameo{animation:none}}
