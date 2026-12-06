@@ -162,3 +162,32 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
 .stop-actions button{min-height:44px;font-size:1.07rem}
 @media(max-width:355px){#play .clockbar{width:64%;gap:6px;padding-inline:10px}#play #pips{gap:3px}}
 @media(max-height:520px) and (orientation:landscape){#play .clockbar{width:min(29%,240px)}#play .cue{top:8px;min-height:52px;padding-block:5px}#play .cue-card{bottom:27%;width:min(63%,460px)}}
+
+/* Portrait is the notebook's cover; the actual game is landscape-only. */
+#rotate-note{display:none}
+@media(orientation:portrait){
+ body{padding:0;overscroll-behavior:none}
+ #game-book{display:none!important}
+ #rotate-note{display:grid;min-height:100svh;place-items:center;text-align:center;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(18px,env(safe-area-inset-left))}
+ .sideways-card{width:min(100%,405px);padding:28px 23px 34px;background:var(--doodle-frame) center/100% 100% no-repeat;transform:rotate(-2deg)}
+ .sideways-card .eyebrow{font-size:clamp(.75rem,3.25vw,1rem);color:#713470}
+ .sideways-card svg{display:block;width:min(51%,180px);margin:6px auto 11px;transform:rotate(5deg)}
+ .sideways-card h2{font-size:clamp(2.25rem,12vw,4rem);color:#a23266;line-height:.94;margin:0 auto 12px}
+ .sideways-card p{font-size:clamp(1.05rem,4.5vw,1.45rem);line-height:1.15;margin:0 0 10px}
+ .sideways-card small{font-size:.9rem;color:#654281}
+}
+@media(orientation:landscape) and (max-height:530px){
+ body[data-view=home] .book{width:min(100%,940px);max-width:none;margin:0 auto;padding-top:4px}
+ #home:not([hidden]){display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto auto auto;column-gap:18px}
+ #home>*:not(.home-stage){grid-column:2}
+ #home .eyebrow{margin:0 0 5px}
+ #home #title{font-size:clamp(2rem,7.5vh,3.6rem);padding-left:5px;line-height:.87}
+ #home .subtitle{margin:5px 0}
+ #home .copy{font-size:1rem;margin:3px 0 5px}
+ #home .home-stage{grid-column:1;grid-row:1/8;height:100%;min-height:195px}
+ #home .home-stage canvas{object-fit:contain}
+ #home .stats{margin:3px 0 4px}
+ #home .stats button{font-size:.87rem;padding-inline:8px;min-height:37px}
+ #home .main-button{min-height:43px;margin-top:5px}
+ #home .theme-button{min-height:37px;margin:0 auto;padding-block:4px}
+}

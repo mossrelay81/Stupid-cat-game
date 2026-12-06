@@ -1,6 +1,26 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff1cc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stupid Cat Game"><title>Stupid Cat Game: Riley vs. The Sky</title><link rel="preload" href="./cat-scribble.woff" as="font" type="font/woff" crossorigin><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css?v=6"><script defer src="./game.js?v=6"></script></head><body>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff1cc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stupid Cat Game"><title>Stupid Cat Game: Riley vs. The Sky</title><link rel="preload" href="./cat-scribble.woff" as="font" type="font/woff" crossorigin><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css?v=8"><script defer src="./game.js?v=8"></script></head><body>
 <audio id="chip-score" preload="auto" loop src="./silly-weather.mp3"></audio>
-<main class="book">
+<aside id="rotate-note" role="status" aria-labelledby="rotate-title">
+<div class="sideways-card">
+<span class="eyebrow">CAT WEATHER DEPT. / SIDEWAYS ONLY</span>
+<svg viewBox="0 0 190 133" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#633d76" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M52 96q-5-4-5-13l-3-57q0-9 8-10l33-1q8 0 9 8l3 57q0 8-6 9l-38 1"/>
+  <path d="M53 73l-2-45 34-2 2 46-33 2"/>
+  <path d="M63 82q6-3 10-1"/>
+  <path d="M111 24q28 0 37 25m-16-6 17 10 8-18"/>
+  <path d="M73 107q3-7 12-7l73-2q10-1 11 8l-1 11q-1 8-10 8l-72 1q-9 1-12-6Z" fill="#ffdb78"/>
+ </g>
+ <path d="M106 116l-4-8 9 3 12-1 7-4-1 9q-10 9-23 1Z" fill="#d98fa8" stroke="#82426d" stroke-width="2"/>
+ <path d="M111 114h1m10-1h1m-8 4 3-1 2 1" stroke="#2d2238" stroke-linecap="round" stroke-width="2.5"/>
+ <path d="M26 33l-8-7m154 52 9 2m-24-9 2-9M29 61l-10 3m19 28-5 8" fill="none" stroke="#c44780" stroke-linecap="round" stroke-width="3"/>
+</svg>
+<h2 id="rotate-title">Turn it sideways!</h2>
+<p id="rotate-copy">Riley only dodges cats in landscape.</p>
+<small>If your screen won’t turn, check the rotation lock.</small>
+</div>
+</aside>
+<main class="book" id="game-book">
 <header class="toolbar"><span>CAT WEATHER DEPT. · DO NOT TRUST</span><button id="sound" aria-pressed="true">Sound on</button></header>
 <section id="home" aria-labelledby="title">
 <p class="eyebrow">I MADE A TOOTHBRUSH GAME BY ACCIDENT</p>
@@ -9,7 +29,7 @@
 <div class="stage home-stage"><canvas id="poster" width="480" height="425" aria-hidden="true"></canvas><span class="tape">DIRECTED BY A WET SOCK</span><span class="weather-stamp">CAT<br>WARNING!</span></div>
 <p class="copy">The sky has made a terrible mistake. Riley dodges. You brush. Nobody tells the cats.</p>
 <div class="stats"><b><span id="brushes">0</span> brushes saved</b><button id="stickers">Sticker book <span id="sticker-count">0/8</span></button><button id="clobber">Riley’s kit</button></div>
-<button class="main-button" id="start">Start brushing</button><button id="theme" class="theme-button" aria-pressed="false">Play the silly music</button>
+<button class="main-button" id="start">Start brushing</button><button id="theme" class="theme-button" aria-pressed="false">Tap for silly music</button>
 </section>
 <section id="play" hidden aria-label="Brushing game">
 <div class="clockbar"><div id="time" role="timer" aria-live="off">2:00</div><div class="flight-readout"><div id="pips" aria-label="Brushing progress"><i></i><i></i><i></i><i></i><i class="front-pip"></i></div><div class="near-miss">CAT DODGES <b id="dodge-count">0</b></div></div></div>
