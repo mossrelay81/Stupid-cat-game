@@ -3,6 +3,15 @@
   // Add new entries at the top with a new, stable ID. This never touches scores.
   const releases = [
     {
+      id: '2026-12-08-calendar-crashers',
+      date: '8 December 2026',
+      changes: [
+        ['A gentler start', 'Things only start getting properly chaotic once Hollie arrives.'],
+        ['Santa at seven minutes', 'Watch for falling presents in December.'],
+        ['The calendar has given up', 'Every thirty seconds after Santa’s slot, another out-of-season visitor turns up.']
+      ]
+    },
+    {
       id: '2026-12-08-festive-cats',
       date: '8 December 2026',
       changes: [

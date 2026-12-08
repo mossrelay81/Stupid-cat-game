@@ -340,3 +340,7 @@ body, .book, .book *, dialog, dialog *{font-family:"Cat Scribble"!important;font
 #play #atomic-breath{min-height:44px;padding:.45rem .70rem;white-space:nowrap;background:#bcecff;color:#253d72;border-color:#365488;pointer-events:auto;touch-action:manipulation}
 #play #atomic-breath:disabled{opacity:.79;background:#e3deee;color:#392e59;pointer-events:none}
 #atomic-countdown{display:table;margin:0 0 6px auto;border:2px solid #416a9a;border-radius:42% 36% 41% 34% / 41% 33% 44% 36%;background:#e2f8ff;color:#253f71;padding:4px 10px;font-size:clamp(16px,2.6vmin,22px);line-height:1.04}
+/* Seasonal guests live on the ground; caption reuses the existing upper corner. */
+#guest-cameo[data-seasonal=true]{width:min(45vw,245px)}
+#guest-cameo[data-seasonal=true] .guest-bubble{border-color:#a66584;max-width:100%}
+#guest-art[hidden]{display:none}

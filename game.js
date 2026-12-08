@@ -388,33 +388,36 @@ function soundtrack(ms){
 }
 let run=null,animation=0,lastRead=-1;
 const pressure=ms=>1-Math.exp(-Math.max(0,ms)/92000);
-const catPressure=ms=>1-Math.exp(-Math.max(0,ms-7200)/62000);
+const HOLLIE_RAMP=360000;
+const catPressure=ms=>.14*(1-Math.exp(-Math.max(0,ms-19000)/128000))
+ + .86*(1-Math.exp(-Math.max(0,ms-HOLLIE_RAMP)/128000));
 const catWaveGap=(ms,random)=>{
- const p=catPressure(ms),late=1-Math.exp(-Math.max(0,ms-120000)/115000),storm=1-Math.exp(-Math.max(0,ms-335000)/160000);
- return (1720-1140*p-228*late-100*storm)*(.91+.18*random());
+ const p=catPressure(ms),late=1-Math.exp(-Math.max(0,ms-440000)/130000),storm=1-Math.exp(-Math.max(0,ms-500000)/125000);
+ return (2830-1800*p-340*late-230*storm)*(.91+.18*random());
 };
 const CAT_VARIANTS=[
- {id:'umbrella',at:22000,fall:1.19,width:1.0,height:1.17,hit:1.0,quip:'Umbrellas. Of course.'},
- {id:'box',at:43000,fall:.83,width:1.04,height:1.02,hit:1.04,quip:'Who ordered that?!'},
- {id:'sock',at:70000,fall:.95,width:.86,height:.86,hit:.94,quip:'That’s definitely not a sock.'},
- {id:'pancake',at:107000,fall:1.08,width:1.38,height:.64,hit:1.21,quip:'Why is that one flat?!'},
- {id:'boss',at:153000,fall:1.12,width:1.65,height:1.60,hit:1.32,quip:'Oh no. A whole UNIT.'}
+ {id:'umbrella',at:36000,fall:1.19,width:1.0,height:1.17,hit:1.0,quip:'Umbrellas. Of course.'},
+ {id:'box',at:69000,fall:.83,width:1.04,height:1.02,hit:1.04,quip:'Who ordered that?!'},
+ {id:'sock',at:110000,fall:.95,width:.86,height:.86,hit:.94,quip:'That’s definitely not a sock.'},
+ {id:'pancake',at:155000,fall:1.08,width:1.38,height:.64,hit:1.21,quip:'Why is that one flat?!'},
+ {id:'boss',at:215000,fall:1.12,width:1.65,height:1.60,hit:1.32,quip:'Oh no. A whole UNIT.'}
 ];
 const catKind=id=>CAT_VARIANTS.find(v=>v.id===id);
 function waveCount(ms,index){
- if(ms<18500)return 1;
- if(ms>=360000)return index%7===4?6:index%3===1?5:3+index%2;
- if(ms>=240000&&index%5===2)return 5;
- if(ms>=150000&&index%4===1)return 4;
- if(ms>=68000&&index%4===2)return 3;
- return index%(ms>=55000?2:3)===1?2:1;
+ if(ms<105000)return 1;
+ if(ms<HOLLIE_RAMP)return index%(ms<205000?7:5)===2?2:1;
+ if(ms<410000)return index%3===1?2:1;
+ if(ms<465000)return index%5===2?3:index%3===1?2:1;
+ if(ms<520000)return index%5===2?4:index%3===1?3:2;
+ if(ms<580000)return index%6===2?5:3+index%2;
+ return index%7===4?6:index%3===1?5:3+index%2;
 }
 const laneAt=(i,w)=>w*(.105+.79*i/(LANES-1));
 const scaleAt=(w,h)=>Math.max(.30,Math.min(.69,Math.min(w,h)/700));
 function newCat(at,random,serial){
  const p=catPressure(at),lane=Math.min(LANES-1,Math.floor(random()*LANES)),side=random()>.5?1:-1;
  return {id:serial,at,lane,drift:(random()-.5)*.062,offset:(random()-.5)*.032,
-  duration:(2.48-1.27*p)*(.90+.20*random()),size:.83+.25*random(),wobble:side*(random()+.42),type:random()>.52?1:0,checked:false};
+  duration:(2.91-1.67*p)*(.90+.20*random()),size:.83+.25*random(),wobble:side*(random()+.42),type:random()>.52?1:0,checked:false};
 }
 const IMPACT_WINDOW=360, MAX_AIRBORNE=24;
 function applyCatKind(cat,kind){
@@ -437,12 +440,12 @@ function makeWave(ms,r){
  const count=waveCount(ms,wave),impact=lead.at+lead.duration*1000;
  const blocked=new Set(events.filter(e=>Math.abs(e.at-impact)<=IMPACT_WINDOW).map(e=>e.lane));
  const clear=Array.from({length:LANES},(_,i)=>i).filter(i=>!blocked.has(i));
- const openings=ms<360000?2:1;
+ const openings=ms<HOLLIE_RAMP?3:ms<520000?2:1;
  if(clear.length<=openings)return [];
  const adjacent=clear.filter(i=>Math.abs(i-r.lane)===1);
  const escape=adjacent.length?adjacent[Math.floor(r.random()*adjacent.length)]:clear.reduce((best,i)=>Math.abs(i-r.lane)<Math.abs(best-r.lane)?i:best,clear[0]);
  const choices=clear.filter(i=>i!==escape);
- const aimed=r.random()<(count>1?.83:.39+.31*p);
+ const aimed=r.random()<(ms<HOLLIE_RAMP?.13:count>1?.45+.35*p:.16+.47*p);
  lead.lane=aimed&&choices.includes(r.lane)?r.lane:choices[Math.floor(r.random()*choices.length)];
  const limit=Math.min(count,clear.length-openings,MAX_AIRBORNE-events.length),group=[lead];
  for(let i=1;i<limit;i++){
@@ -571,6 +574,7 @@ function paint(ms,dt=0){
   waxOval(c,a.x,a.footY+1,a.width*.29,3,'#58485b',.21);
   groundedSticker(c,a);
  }
+ globalThis.RileySeasons?.draw(c,w,h,ground,ms,{shape,smudge,blob,calm:motion.matches,oval:waxOval});
  drawAtomicBreath(c,crew.find(a=>a.id==='hollie'),ms,w,h);
 
  const target=laneAt(run.lane,w);
@@ -581,6 +585,22 @@ function paint(ms,dt=0){
  if(Math.abs(run.x-old)>1)run.facing=run.x<old;
  let hit=false;
  const inFlight=[];
+ const santa=run.december?globalThis.RileySanta:null;
+ if(santa){
+  const art={shape,smudge,blob,calm:motion.matches};
+  santa.draw(c,w,h,ms,art);
+  for(const gift of santa.hazards(ms,true)){
+   const x=laneAt(gift.lane,w);
+   santa.drawGift(c,gift,x,ground,h,art);
+   if(dt>0&&ms>=gift.impact&&!run.giftsChecked.has(gift.impact)){
+    run.giftsChecked.add(gift.impact);
+    if(ms>=run.safeUntil&&Math.abs(run.x-x)<Math.max(17,43*k)){
+     run.lives--;run.safeUntil=ms+760;run.ouch=ms;hit=true;
+     updateLives(run.lives);tone(360,117,.16,'square',.055);tone(162,73,.18,'triangle',.05,.025);
+    }
+   }
+  }
+ }
  for(const catRow of run.cats){
   const a=catPose(catRow,ms,w,h,k);
   if(a.land&&!catRow.checked){
@@ -664,17 +684,19 @@ function hideGuest(){
  $('guest-cameo').hidden=true;$('guest-line').textContent='';guestCue='';
 }
 function updateGuest(ms){
- const cue=ensemble?.cue(ms);
+ const cue=globalThis.RileySeasons?.cue(ms,run?.month)??ensemble?.cue(ms);
  if(!cue){hideGuest();return;}
- const key=cue.name+':'+cue.line;
+ const key=(cue.seasonal?cue.event+':':'')+cue.name+':'+cue.line;
  if(key===guestCue)return;
  guestCue=key;
  const stamp=Math.floor(ms/60000)+':'+key;
- if(stamp!==lastGuestSound){lastGuestSound=stamp;guestSound(cue);}
+ if(stamp!==lastGuestSound){lastGuestSound=stamp;if(cue.seasonal&&!cue.reply){tone(520,670,.11,'triangle',.031);tone(660,890,.13,'square',.018,.09);}else guestSound(cue);}
  const cameo=$('guest-cameo'),image=$('guest-art');
  const src=cue.id==='paul'?'./cameo-card-guest.webp':'./crowd-'+cue.id+'.webp'+artVersion(cue.id);
- if(image.getAttribute?.('src')!==src)image.src=src;
+ image.hidden=!!cue.seasonal;
+ if(!cue.seasonal&&image.getAttribute?.('src')!==src)image.src=src;
  cameo.dataset.reply=String(!!cue.reply);
+ cameo.dataset.seasonal=String(!!cue.seasonal);
  $('guest-name').textContent=cue.name;
  $('guest-line').textContent=cue.line;
  cameo.hidden=false;
@@ -735,7 +757,12 @@ function tick(now){
  const secs=Math.floor(ms/1000);
  if(secs!==lastRead){lastRead=secs;$('time').textContent=timeText(ms);if(ms>6500)$('play').classList.add('seen-controls');}
  // The first cat teaches the player to move, then the weather builds steadily.
- if(ms>=run.spawn&&ms>=run.clearUntil){
+ const santa=run.december?globalThis.RileySanta:null;
+ if(santa&&ms>=santa.AT&&ms<santa.END&&!run.santaSeen){
+  run.santaSeen=true;run.quip='Santa! That’s not the chimney!';run.quipAt=ms;
+  [523,659,784].forEach((n,i)=>tone(n,n*1.03,.11,'triangle',.042,i*.09));
+ }
+ if(ms>=run.spawn&&ms>=run.clearUntil&&!santa?.quiet(ms,true)){
   const group=makeWave(ms,run);
   run.cats.push(...group);
   run.spawn=ms+catWaveGap(ms,run.random);
@@ -752,7 +779,7 @@ function start(raw=player){
  player=name;field.value=name;saveScores();wakeAudio();
  const now=performance.now();
  run={player:name,start:now,last:now,paused:false,pausedAt:0,lane:3,lives:MAX_LIVES,width:0,x:0,facing:false,
-  spawn:480,serial:0,wave:0,cats:[],blastAt:-Infinity,clearUntil:0,blastReadyAt:0,lastHealMinute:4,safeUntil:-1,ouch:-9999,quipAt:-9999,quip:'',random:rng(Math.floor(Math.random()*2147483647))};
+  spawn:1250,serial:0,wave:0,cats:[],december:!!globalThis.RileyChristmas?.active(),month:new Date().getMonth(),giftsChecked:new Set(),santaSeen:false,blastAt:-Infinity,clearUntil:0,blastReadyAt:0,lastHealMinute:4,safeUntil:-1,ouch:-9999,quipAt:-9999,quip:'',random:rng(Math.floor(Math.random()*2147483647))};
  lastRead=-1;lastGuestSound='';musicAt=0;noteIndex=0;updateLives(MAX_LIVES);$('speech').hidden=true;$('pause').textContent='Pause';
  $('overlay').hidden=true;$('quit').hidden=true;$('pause-title').hidden=true;$('play').classList.remove('seen-controls');
  show('play','pause');playMusic(true);tick(now);
