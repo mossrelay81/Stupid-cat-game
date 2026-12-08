@@ -317,15 +317,25 @@ function soundtrack(ms){
 let run=null,animation=0,lastRead=-1;
 const pressure=ms=>1-Math.exp(-Math.max(0,ms)/92000);
 const catPressure=ms=>1-Math.exp(-Math.max(0,ms-7200)/62000);
-const catWaveGap=(ms,random)=> {
- const p=catPressure(ms),late=1-Math.exp(-Math.max(0,ms-160000)/115000);
- return (1720-1140*p-126*late)*(.91+.18*random());
+const catWaveGap=(ms,random)=>{
+ const p=catPressure(ms),late=1-Math.exp(-Math.max(0,ms-120000)/115000),storm=1-Math.exp(-Math.max(0,ms-335000)/160000);
+ return (1720-1140*p-228*late-100*storm)*(.91+.18*random());
 };
+const CAT_VARIANTS=[
+ {id:'umbrella',at:22000,fall:1.19,width:1.0,height:1.17,hit:1.0,quip:'Umbrellas. Of course.'},
+ {id:'box',at:43000,fall:.83,width:1.04,height:1.02,hit:1.04,quip:'Who ordered that?!'},
+ {id:'sock',at:70000,fall:.95,width:.86,height:.86,hit:.94,quip:'That’s definitely not a sock.'},
+ {id:'pancake',at:107000,fall:1.08,width:1.38,height:.64,hit:1.21,quip:'Why is that one flat?!'},
+ {id:'boss',at:153000,fall:1.12,width:1.65,height:1.60,hit:1.32,quip:'Oh no. A whole UNIT.'}
+];
+const catKind=id=>CAT_VARIANTS.find(v=>v.id===id);
 function waveCount(ms,index){
  if(ms<18500)return 1;
- if(ms>=190000&&index%8===5)return 4;
- if(ms>=68000&&index%5===3)return 3;
- return index%(ms>=100000?2:3)===1?2:1;
+ if(ms>=360000)return index%7===4?6:index%3===1?5:3+index%2;
+ if(ms>=240000&&index%5===2)return 5;
+ if(ms>=150000&&index%4===1)return 4;
+ if(ms>=68000&&index%4===2)return 3;
+ return index%(ms>=55000?2:3)===1?2:1;
 }
 const laneAt=(i,w)=>w*(.105+.79*i/(LANES-1));
 const scaleAt=(w,h)=>Math.max(.30,Math.min(.69,Math.min(w,h)/700));
@@ -334,29 +344,54 @@ function newCat(at,random,serial){
  return {id:serial,at,lane,drift:(random()-.5)*.062,offset:(random()-.5)*.032,
   duration:(2.48-1.27*p)*(.90+.20*random()),size:.83+.25*random(),wobble:side*(random()+.42),type:random()>.52?1:0,checked:false};
 }
+const IMPACT_WINDOW=360, MAX_AIRBORNE=24;
+function applyCatKind(cat,kind){
+ if(!kind)return;
+ cat.kind=kind.id;
+ cat.duration=Math.max(.96,cat.duration*kind.fall);
+}
+function chooseCatKind(open,r){
+ if(!open.length||r.random()<.29)return null;
+ return open[Math.floor(r.random()*open.length)];
+}
 function makeWave(ms,r){
  const lead=newCat(ms,r.random,r.serial++), p=catPressure(ms),wave=r.wave++;
  if(wave===0){lead.lane=Math.floor(LANES/2);return [lead];}
+ r.seenKinds??=new Set();
+ const unlocked=CAT_VARIANTS.filter(v=>ms>=v.at),intro=unlocked.find(v=>!r.seenKinds.has(v.id));
+ applyCatKind(lead,intro??chooseCatKind(unlocked,r));
+ const events=r.cats.filter(a=>!a.checked).map(a=>({at:a.at+a.duration*1000,lane:a.lane})).filter(e=>e.at>=ms);
+ if(events.length>=MAX_AIRBORNE)return [];
  const count=waveCount(ms,wave),impact=lead.at+lead.duration*1000;
- const blocked=new Set(r.cats.filter(a=>!a.checked&&Math.abs(a.at+a.duration*1000-impact)<325).map(a=>a.lane));
+ const blocked=new Set(events.filter(e=>Math.abs(e.at-impact)<=IMPACT_WINDOW).map(e=>e.lane));
  const clear=Array.from({length:LANES},(_,i)=>i).filter(i=>!blocked.has(i));
- if(clear.length<=2)return [];
- // Keep a reachable escape lane open, including when Riley hugs either wall.
+ const openings=ms<360000?2:1;
+ if(clear.length<=openings)return [];
  const adjacent=clear.filter(i=>Math.abs(i-r.lane)===1);
  const escape=adjacent.length?adjacent[Math.floor(r.random()*adjacent.length)]:clear.reduce((best,i)=>Math.abs(i-r.lane)<Math.abs(best-r.lane)?i:best,clear[0]);
  const choices=clear.filter(i=>i!==escape);
- const aimed=r.random()<(count>1?.8:.39+.30*p);
+ const aimed=r.random()<(count>1?.83:.39+.31*p);
  lead.lane=aimed&&choices.includes(r.lane)?r.lane:choices[Math.floor(r.random()*choices.length)];
- const limit=Math.min(count,clear.length-2);
- const group=[lead];
+ const limit=Math.min(count,clear.length-openings,MAX_AIRBORNE-events.length),group=[lead];
  for(let i=1;i<limit;i++){
-  const side=lead.lane<r.lane?-1:lead.lane>r.lane?1:(escape<r.lane?1:-1);
+  const direction=lead.lane<r.lane?-1:lead.lane>r.lane?1:(escape<r.lane?1:-1);
   const left=choices.filter(lane=>!group.some(cat=>cat.lane===lane));
+  left.sort((a,b)=>Math.abs(a-(lead.lane+direction*i))-Math.abs(b-(lead.lane+direction*i)));
   if(!left.length)break;
-  left.sort((a,b)=>Math.abs(a-(lead.lane+side*i))-Math.abs(b-(lead.lane+side*i)));
   const mate=newCat(ms,r.random,r.serial++);
-  mate.lane=left[0];mate.duration=lead.duration+i*.05;group.push(mate);
+  applyCatKind(mate,chooseCatKind(unlocked,r));
+  mate.lane=left[0];
+  // The wave lands together; a faster cat appears a beat later, and a
+  // slower cat starts at once. Never shorten the art's playable warning.
+  const worldImpact=impact+i*.028*1000;
+  mate.at=Math.max(ms,worldImpact-mate.duration*1000);
+  if(mate.at+mate.duration*1000>worldImpact+95)mate.duration=Math.max(.96,(worldImpact+95-ms)/1000);
+  const landing=mate.at+mate.duration*1000;
+  const near=new Set([...events,...group.map(a=>({at:a.at+a.duration*1000,lane:a.lane}))].filter(e=>Math.abs(e.at-landing)<=IMPACT_WINDOW).map(e=>e.lane));
+  if(!near.has(mate.lane)&&near.size>=LANES-openings)continue;
+  group.push(mate);
  }
+ if(intro){r.seenKinds.add(intro.id);r.quip=intro.quip;r.quipAt=ms;}
  return group;
 }
 function catPose(cat,ms,w,h,k){
@@ -364,12 +399,15 @@ function catPose(cat,ms,w,h,k){
  const fall=Math.min(1,Math.max(0,age/total)),landX=laneAt(cat.lane,w)+cat.offset*w,dir=cat.lane<3?-1:cat.lane>3?1:Math.sign(cat.wobble);
  const stride=Math.max(0,step-.13),back=land?1-Math.exp(-stride*2.1):0;
  const landingY=h*.853,ground=landingY-h*.17*back;
- const rawSize=cat.size*(.36+.64*fall**1.2),size=rawSize*(1-back*.34),feet=49*rawSize*k;
+ const kind=catKind(cat.kind);
+ const rawSize=cat.size*(.36+.64*fall**1.2),size=rawSize*(1-back*.34),feet=49*rawSize*k*(kind?.height??1);
+ const swing=cat.kind==='umbrella'?2.45:cat.kind==='sock'?1.8:cat.kind==='boss'?.32:1;
  const x=land?landX+dir*Math.max(114,w*.39)*stride:
-  landX+(motion.matches?0:cat.drift*w*(1-fall)**2+Math.sin(fall*6)*cat.wobble*9*Math.sin(fall*Math.PI));
+  landX+(motion.matches?0:cat.drift*w*(1-fall)**2+Math.sin(fall*(cat.kind==='sock'?14:6))*cat.wobble*9*swing*Math.sin(fall*Math.PI));
  const y=land?ground:(landingY-feet+65)*fall**1.22-65;
- return {age,total,step,land,landX,dir,ground,size,x,y,type:cat.type,back,
-  angle:land||motion.matches?0:cat.wobble*(1-fall)**1.43};
+ const tilt=cat.kind==='box'?cat.wobble*(1-fall)*3.4:cat.kind==='boss'?cat.wobble*(1-fall)*.26:cat.wobble*(1-fall)**1.43;
+ return {age,total,step,land,landX,dir,ground,size,x,y,type:cat.type,kind,back,
+  angle:land||motion.matches?0:tilt};
 }
 function scuttle(c,a,k){
  const z=a.size*k,t=a.step,bob=motion.matches||t<.14?0:Math.abs(Math.sin(t*26))*4;
@@ -475,25 +513,26 @@ function paint(ms,dt=0){
   const a=catPose(catRow,ms,w,h,k);
   if(a.land&&!catRow.checked){
    catRow.checked=true;
-   if(ms>=run.safeUntil&&Math.abs(run.x-a.landX)<Math.max(17,53*k)){
+   if(ms>=run.safeUntil&&Math.abs(run.x-a.landX)<Math.max(17,53*k)*(a.kind?.hit??1)){
     run.lives--;run.safeUntil=ms+760;run.ouch=ms;hit=true;
     updateLives(run.lives);
     tone(310,104,.17,'square',.055);tone(154,68,.19,'triangle',.049,.03);
    }
   }
-  if(a.land){scuttle(c,a,k);continue;}
-  inFlight.push(a);
+  if(a.land){scuttle(c,a,k*(a.kind?.id==='boss'?1.21:1));continue;}
+  if(a.age>=0)inFlight.push(a);
  }
  for(const a of inFlight){
   if(a.total-a.age<1.02){const danger=Math.max(0,1-(a.total-a.age)/1.02);
-   waxOval(c,a.landX,ground+2,12+16*danger,2+4*danger,'#a24f71',.19+danger*.31);
+   waxOval(c,a.landX,ground+2,(12+16*danger)*(a.kind?.hit??1),2+4*danger,'#a24f71',.19+danger*.31);
    if(danger>.35){
     const x=a.landX,d=4+7*danger;
     shape(c,[[x-d,ground-5],[x+d,ground+4]],null,'#83274d',1.7);
     shape(c,[[x-d,ground+4],[x+d,ground-5]],null,'#83274d',1.7);
    }
   }
-  cat(c,a.x,a.y,a.size*k,a.type,a.angle,motion.matches?0:ms/1000);
+  const sprite=a.kind&&sticker(c,a.kind.id,a.x,a.y,120*a.size*k*a.kind.width,120*a.size*k*a.kind.height,a.angle,a.dir<0);
+  if(!sprite)cat(c,a.x,a.y,a.size*k,a.type,a.angle,motion.matches?0:ms/1000);
  }
  waxOval(c,run.x,ground+3,26*k,5*k,'#463352',.21);
  const moving=Math.abs(delta)>2&&!motion.matches;
@@ -628,7 +667,7 @@ function tick(now){
   const group=makeWave(ms,run);
   run.cats.push(...group);
   run.spawn=ms+catWaveGap(ms,run.random);
-  if(group.length&&run.wave%13===1&&run.wave>1){meow(0);run.quip=['That is not rain.','Is this legal?','My legs hate this.'][run.wave%3];run.quipAt=ms;}
+  if(group.length&&run.quipAt!==ms&&run.wave%13===1&&run.wave>1){meow(0);run.quip=['That is not rain.','Is this legal?','My legs hate this.'][run.wave%3];run.quipAt=ms;}
  }
  run.cats=run.cats.filter(cat=>ms-cat.at<cat.duration*1000+1750);
  paint(ms,dt);
