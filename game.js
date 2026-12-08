@@ -316,12 +316,48 @@ function soundtrack(ms){
 }
 let run=null,animation=0,lastRead=-1;
 const pressure=ms=>1-Math.exp(-Math.max(0,ms)/92000);
+const catPressure=ms=>1-Math.exp(-Math.max(0,ms-7200)/62000);
+const catWaveGap=(ms,random)=> {
+ const p=catPressure(ms),late=1-Math.exp(-Math.max(0,ms-160000)/115000);
+ return (1720-1140*p-126*late)*(.91+.18*random());
+};
+function waveCount(ms,index){
+ if(ms<18500)return 1;
+ if(ms>=190000&&index%8===5)return 4;
+ if(ms>=68000&&index%5===3)return 3;
+ return index%(ms>=100000?2:3)===1?2:1;
+}
 const laneAt=(i,w)=>w*(.105+.79*i/(LANES-1));
 const scaleAt=(w,h)=>Math.max(.30,Math.min(.69,Math.min(w,h)/700));
 function newCat(at,random,serial){
- const p=pressure(at),lane=Math.min(LANES-1,Math.floor(random()*LANES)),side=random()>.5?1:-1;
+ const p=catPressure(at),lane=Math.min(LANES-1,Math.floor(random()*LANES)),side=random()>.5?1:-1;
  return {id:serial,at,lane,drift:(random()-.5)*.062,offset:(random()-.5)*.032,
-  duration:(2.48-1.18*p)*(.88+.24*random()),size:.83+.25*random(),wobble:side*(random()+.42),type:random()>.52?1:0,checked:false};
+  duration:(2.48-1.27*p)*(.90+.20*random()),size:.83+.25*random(),wobble:side*(random()+.42),type:random()>.52?1:0,checked:false};
+}
+function makeWave(ms,r){
+ const lead=newCat(ms,r.random,r.serial++), p=catPressure(ms),wave=r.wave++;
+ if(wave===0){lead.lane=Math.floor(LANES/2);return [lead];}
+ const count=waveCount(ms,wave),impact=lead.at+lead.duration*1000;
+ const blocked=new Set(r.cats.filter(a=>!a.checked&&Math.abs(a.at+a.duration*1000-impact)<325).map(a=>a.lane));
+ const clear=Array.from({length:LANES},(_,i)=>i).filter(i=>!blocked.has(i));
+ if(clear.length<=2)return [];
+ // Keep a reachable escape lane open, including when Riley hugs either wall.
+ const adjacent=clear.filter(i=>Math.abs(i-r.lane)===1);
+ const escape=adjacent.length?adjacent[Math.floor(r.random()*adjacent.length)]:clear.reduce((best,i)=>Math.abs(i-r.lane)<Math.abs(best-r.lane)?i:best,clear[0]);
+ const choices=clear.filter(i=>i!==escape);
+ const aimed=r.random()<(count>1?.8:.39+.30*p);
+ lead.lane=aimed&&choices.includes(r.lane)?r.lane:choices[Math.floor(r.random()*choices.length)];
+ const limit=Math.min(count,clear.length-2);
+ const group=[lead];
+ for(let i=1;i<limit;i++){
+  const side=lead.lane<r.lane?-1:lead.lane>r.lane?1:(escape<r.lane?1:-1);
+  const left=choices.filter(lane=>!group.some(cat=>cat.lane===lane));
+  if(!left.length)break;
+  left.sort((a,b)=>Math.abs(a-(lead.lane+side*i))-Math.abs(b-(lead.lane+side*i)));
+  const mate=newCat(ms,r.random,r.serial++);
+  mate.lane=left[0];mate.duration=lead.duration+i*.05;group.push(mate);
+ }
+ return group;
 }
 function catPose(cat,ms,w,h,k){
  const age=(ms-cat.at)/1000,total=cat.duration,step=age-total,land=step>=0;
@@ -449,8 +485,13 @@ function paint(ms,dt=0){
   inFlight.push(a);
  }
  for(const a of inFlight){
-  if(a.total-a.age<.94){const danger=Math.max(0,1-(a.total-a.age)/.94);
-   waxOval(c,a.landX,ground+2,12+13*danger,2+3*danger,'#9c627e',.12+danger*.21);
+  if(a.total-a.age<1.02){const danger=Math.max(0,1-(a.total-a.age)/1.02);
+   waxOval(c,a.landX,ground+2,12+16*danger,2+4*danger,'#a24f71',.19+danger*.31);
+   if(danger>.35){
+    const x=a.landX,d=4+7*danger;
+    shape(c,[[x-d,ground-5],[x+d,ground+4]],null,'#83274d',1.7);
+    shape(c,[[x-d,ground+4],[x+d,ground-5]],null,'#83274d',1.7);
+   }
   }
   cat(c,a.x,a.y,a.size*k,a.type,a.angle,motion.matches?0:ms/1000);
  }
@@ -584,12 +625,10 @@ function tick(now){
  if(secs!==lastRead){lastRead=secs;$('time').textContent=timeText(ms);if(ms>6500)$('play').classList.add('seen-controls');}
  // The first cat teaches the player to move, then the weather builds steadily.
  if(ms>=run.spawn&&ms>=run.clearUntil){
-  const cat=newCat(ms,run.random,run.serial++);
-  if(cat.id===0)cat.lane=Math.floor(LANES/2);
-  else if(run.random()<.19+pressure(ms)*.15)cat.lane=run.lane;
-  run.cats.push(cat);
-  run.spawn=ms+(1760-1320*pressure(ms))*(.88+run.random()*.23);
-  if(cat.id%13===0&&cat.id>0){meow(0);run.quip=['That is not rain.','Is this legal?','My legs hate this.'][cat.id%3];run.quipAt=ms;}
+  const group=makeWave(ms,run);
+  run.cats.push(...group);
+  run.spawn=ms+catWaveGap(ms,run.random);
+  if(group.length&&run.wave%13===1&&run.wave>1){meow(0);run.quip=['That is not rain.','Is this legal?','My legs hate this.'][run.wave%3];run.quipAt=ms;}
  }
  run.cats=run.cats.filter(cat=>ms-cat.at<cat.duration*1000+1750);
  paint(ms,dt);
@@ -602,7 +641,7 @@ function start(raw=player){
  player=name;field.value=name;saveScores();wakeAudio();
  const now=performance.now();
  run={player:name,start:now,last:now,paused:false,pausedAt:0,lane:3,lives:MAX_LIVES,width:0,x:0,facing:false,
-  spawn:480,serial:0,cats:[],blastAt:-Infinity,clearUntil:0,blastReadyAt:0,lastHealMinute:4,safeUntil:-1,ouch:-9999,quipAt:-9999,quip:'',random:rng(Math.floor(Math.random()*2147483647))};
+  spawn:480,serial:0,wave:0,cats:[],blastAt:-Infinity,clearUntil:0,blastReadyAt:0,lastHealMinute:4,safeUntil:-1,ouch:-9999,quipAt:-9999,quip:'',random:rng(Math.floor(Math.random()*2147483647))};
  lastRead=-1;lastGuestSound='';musicAt=0;noteIndex=0;updateLives(MAX_LIVES);$('speech').hidden=true;$('pause').textContent='Pause';
  $('overlay').hidden=true;$('quit').hidden=true;$('pause-title').hidden=true;$('play').classList.remove('seen-controls');
  show('play','pause');playMusic(true);tick(now);
