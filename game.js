@@ -628,8 +628,20 @@ function paint(ms,dt=0){
  }
  waxOval(c,run.x,ground+3,26*k,5*k,'#463352',.21);
  const moving=Math.abs(delta)>2&&!motion.matches;
- const lean=moving?Math.sign(delta)*.12:0,t=ms/1000;
- riley(c,run.x,playerY,lean,t,false,k,run.facing,moving?'run':'idle');
+ const cue=guestAt(ms),t=ms/1000;
+ const frenzy=!!cue?.frenzy||(ms>=360000&&cue?.reply);
+ // Exasperation lives on Riley's sprite, never in the camera, inputs, or hitboxes.
+ const lean=moving?Math.sign(delta)*(frenzy ? .18 : .12):frenzy&&!motion.matches?(run.facing?-.065:.065):0;
+ riley(c,run.x,playerY,lean,frenzy&&moving?t*1.45:t,false,k,run.facing,moving?'run':'idle');
+ if(frenzy){
+  c.save();c.translate(run.x,playerY-42*k);c.scale(k,k);
+  const inkMark='#983968',glance=run.facing?-1:1;
+  c.scale(glance,1);
+  shape(c,[[31,-5],[39,-14],[40,-19]],null,inkMark,2.7);
+  shape(c,[[39,4],[49,-1],[54,-6]],null,inkMark,2.3);
+  if(ms>=450000)shape(c,[[41,11],[48,11],[53,9]],null,inkMark,2.1);
+  c.restore();
+ }
  const words=ms-run.ouch<1050?'Oi!':ms-run.quipAt<2250?run.quip:'';
  speech(w,run.x,Math.max(88,playerY-53*k-21),words);
  if(hit&&run.lives===0)finish(ms);
@@ -683,8 +695,9 @@ function hideGuest(){
  if(!guestCue)return;
  $('guest-cameo').hidden=true;$('guest-line').textContent='';guestCue='';
 }
+const guestAt=ms=>globalThis.RileySeasons?.cue(ms,run?.month)??ensemble?.cue(ms);
 function updateGuest(ms){
- const cue=globalThis.RileySeasons?.cue(ms,run?.month)??ensemble?.cue(ms);
+ const cue=guestAt(ms);
  if(!cue){hideGuest();return;}
  const key=(cue.seasonal?cue.event+':':'')+cue.name+':'+cue.line;
  if(key===guestCue)return;

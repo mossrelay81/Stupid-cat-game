@@ -50,3 +50,12 @@
     white-space: nowrap;
   }
 }
+
+#riley-news-dialog h2 { font-size: clamp(2rem, 8.5vw, 3rem); }
+#riley-news-dialog .riley-news-ledger { margin: .5rem 0 .85rem; color: #5d3b6f; font-size: .87rem; }
+#riley-news-dialog details { margin: 0 0 .48rem; border: 1.5px dashed #8e7689; border-radius: 7px 10px 8px 5px; background: #fff9e8b5; }
+#riley-news-dialog details[open] { border-color: #9e5377; background: #fff8e5; }
+#riley-news-dialog summary { min-height: 44px; padding: 7px 9px; cursor: pointer; line-height: 1.25; touch-action: manipulation; }
+#riley-news-dialog summary strong { font-size: 1rem; }
+#riley-news-dialog summary small { display: block; padding-inline-start: 1.05em; margin-top: .15em; color: #6c4b73; }
+#riley-news-dialog details ul { margin: .05rem 0 .65rem; padding: 0 .9rem 0 1.65rem; line-height: 1.35; }

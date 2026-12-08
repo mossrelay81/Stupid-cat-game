@@ -1,9 +1,46 @@
 'use strict';
 (() => {
-  // Add new entries at the top with a new, stable ID. This never touches scores.
+  // Keep this archive append-only. Put each new release first, with a unique ID.
+  // The read marker stores the latest seen ID; it never changes or prunes the archive.
+  const archive = [
+    [22, 'Santa and a gentler start', 'December’s sleigh flyby arrives at 7:00 with falling presents. The opening stays forgiving until Hollie arrives.'],
+    [21, 'Festive polish', 'Polished how the background scene updates while the game is open.'],
+    [19, 'Bigger late-game cat storms', 'Added timed cat varieties and a longer escalation, with a route through the thickest waves.'],
+    [18, 'A steadier ramp', 'Started with single falls, then introduced larger waves instead of rushing into a crowd.'],
+    [17, 'Hollie arrives at six', 'Hollie gets her atomic-breath button at 6:00. Riley can recover a heart each minute after five minutes.'],
+    [16, 'Opt-in online high scores', 'Added the public nickname leaderboard as an option. Local bests still work without sharing a score.'],
+    [15, 'Oscar and the title-screen button', 'Oscar joins in with his noises. A paused run can return straight to the title screen.'],
+    [14, 'Fresh crayon portraits', 'Redrew Ben and Na for the playfield and their pop-up appearances.'],
+    [13, 'The crowd gets bigger', 'Paul, Ben, Na and Maddie walk about and talk at their own entrances. None of them can hurt Riley.'],
+    [12, 'A very distracting card offer', 'Paul turns up with cards and a line of dialogue; Riley can answer.'],
+    [11, 'Play sideways', 'Made the game work in landscape even with phone rotation locked, with a button to flip it.'],
+    [10, 'Hearts and clearer chatter', 'Added individual heart icons, readable speech bubbles and cats that scamper behind Riley after landing. Smoothed the music loop.'],
+    [9, 'The survival game begins', 'The brushing prototype became a left-and-right dodge game: nine lives, endless waves and local bests by player name.'],
+    [8, 'Landscape first', 'Switched to landscape play and paused the game on rotation so you didn’t lose progress.'],
+    [7, 'Music starts more reliably', 'Reworked how music starts, hands off to play and honours pause and mute.'],
+    [6, 'One continuous cat shower', 'Replaced the prototype’s separate boss phase with a continuous build-up and a fanfare. Added a way to stop a run.'],
+    [5, 'Scribbles and chip music', 'Added the hand-drawn font, depth on the falling cats and an original chip soundtrack.'],
+    [4, 'Riley can run, duck and cheer', 'Added hand-drawn poses and gave the scenery and drifting cats more depth.'],
+    [3, 'Cat Files and kit', 'Added equipable rewards, a dodge record and a bigger, sillier finale for the early prototype.'],
+    [2, 'Clearer cues and a front-teeth finale', 'Reworked the original brushing countdown with bigger cues and an ending just for the front teeth.'],
+    [1, 'The first crayon build', 'Riley started in a two-minute brushing prototype, with falling cats and a sticker book.']
+  ];
+  const older = ([version, title, detail]) => ({
+    id: 'riley-release-' + version, version, title,
+    date: version >= 18 ? '8 December 2026' : version >= 7 ? '6 December 2026' : '5 December 2026',
+    changes: [[title, detail]]
+  });
   const releases = [
     {
-      id: '2026-12-08-calendar-crashers',
+      id: '2026-12-08-riley-frenzy', version: 24, title: 'Riley has had enough',
+      date: '8 December 2026',
+      changes: [
+        ['Riley is trying to concentrate', 'New reactions as the crowd piles in, and a more frantic Riley later in the run. The difficulty curve is unchanged.'],
+        ['The full update history', 'This bell now takes you all the way back to the first crayon build. Reading the latest entry won’t hide the older ones.']
+      ]
+    },
+    {
+      id: '2026-12-08-calendar-crashers', version: 23, title: 'The calendar has given up',
       date: '8 December 2026',
       changes: [
         ['A gentler start', 'Things only start getting properly chaotic once Hollie arrives.'],
@@ -11,16 +48,19 @@
         ['The calendar has given up', 'Every thirty seconds after Santa’s slot, another out-of-season visitor turns up.']
       ]
     },
+    ...archive.filter(([n]) => n >= 21).map(older),
     {
-      id: '2026-12-08-festive-cats',
+      id: '2026-12-08-festive-cats', version: 20, title: 'Festive cats and the new bell',
       date: '8 December 2026',
       changes: [
         ['Bigger cat storms', 'The sky is less organised than ever.'],
         ['More silly lines', 'The gang has even more nonsense to say.'],
         ['Christmas decorations all December', 'It’s festive chaos for the whole month.'],
-        ['Riley and the gang resized', 'Oscar is still shorter than Riley. The grown-ups are back to grown-up size.']
+        ['Riley and the gang resized', 'Oscar is still shorter than Riley. The grown-ups are back to grown-up size.'],
+        ['A What’s New bell', 'Added a bell to the title screen so you don’t miss game updates.']
       ]
-    }
+    },
+    ...archive.filter(([n]) => n <= 19).map(older)
   ];
   const storageKey = 'riley-whats-new-seen-v1';
   const home = document.getElementById('home');
@@ -66,19 +106,26 @@
   form.append(close);
   const heading = node('h2', 'WHAT’S NEW?');
   heading.id = 'riley-news-title';
-  dialog.append(form, heading);
+  const ledger = node('p', releases.length + ' updates · newest first');
+  ledger.className = 'riley-news-ledger';
+  dialog.append(form, heading, ledger);
 
-  releases.forEach((release) => {
-    const section = node('section');
-    const stamp = node('h3', release.date);
+  releases.forEach((release, index) => {
+    const entry = node('details');
+    entry.dataset.releaseId = release.id;
+    entry.dataset.version = String(release.version);
+    entry.open = index === 0;
+    const summary = node('summary');
+    summary.append(node('strong', release.title), node('small', 'v' + release.version + ' · ' + release.date));
     const items = node('ul');
     release.changes.forEach(([title, detail]) => {
       const item = node('li');
-      item.append(node('strong', title), node('span', detail));
+      if (title !== release.title) item.append(node('strong', title));
+      item.append(node('span', detail));
       items.append(item);
     });
-    section.append(stamp, items);
-    dialog.append(section);
+    entry.append(summary, items);
+    dialog.append(entry);
   });
   document.getElementById('game-book').append(dialog);
 
@@ -90,6 +137,7 @@
   };
   button.addEventListener('click', () => {
     if (home.hidden || dialog.open || closeMode) return;
+    dialog.scrollTop = 0;
     if (typeof dialog.showModal === 'function') {
       dialog.showModal();
       closeMode = 'modal';

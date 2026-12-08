@@ -27,7 +27,7 @@ globalThis.rileyCast=(()=>{
     'Ben, I can see the cards from up here.','Ben! That pocket is making wrapper noises.','Ben, the binder did not need a friend.','Ben, is that where the cat food money went?','Ben. Put it back before I breathe on it.','Ben, I outgrew this costume. Not the budget.']}
  ];
  const rileyPaul=[
-  'I don’t care Dad!','I don’t care Dad!','I don’t care Dad!',
+  'I don’t care Dad!','Dad, look UP!','Can we do cards AFTER the cats?!',
   'My mind picked “duck”.','Dad, why are you inspecting the cat?','Then you can dodge the next cat.','The cats have a better binder than me.','I can hear the box from here.','Can you organise these cats instead?'
  ];
  const rileyOscar=[
@@ -60,10 +60,17 @@ globalThis.rileyCast=(()=>{
   if(minute>=2&&minute<=cast.length&&age>=6600&&age<10400){
    const a=cast[minute-1];return {id:a.id,name:a.name,line:a.lines[0]};
   }
-  if(minute===5&&age>=10400&&age<13400)return rileyReply;
+  if(minute>=2&&minute<=5&&age>=10400&&age<13400){
+   const reactions=['Ben, not you too!','Na, the cats ate question four!','Maddie! Turtle OUT of the way!','Oscarrrrrrrrrr!'];
+   return {id:cast[minute-1].id,name:'Riley',line:reactions[minute-2],reply:true,frenzy:minute>=4};
+  }
+  if(minute>=6&&age>=15400&&age<18500){
+   const retorts=['WHY IS EVERYONE HERE?! I’M DODGING CATS!', 'I needed an umbrella, not a dragon!','Can someone catch a cat instead of talking?!','Who put “bring a friend” on the cat rota?!','Why am I the only one looking UP?!'];
+   return {id:'hollie',name:'Riley',line:retorts[(minute-6)%retorts.length],reply:true,frenzy:true};
+  }
   if(minute>5&&age>=36000&&age<42000){
    const turn=(minute-5)%oscar.lines.length;
-   return age<39200?{id:oscar.id,name:oscar.name,line:oscar.lines[turn]}:{...rileyReply,line:rileyOscar[turn]};
+   return age<39200?{id:oscar.id,name:oscar.name,line:oscar.lines[turn]}:{...rileyReply,line:rileyOscar[turn],frenzy:true};
   }
   if(minute>=6){
    if(age>=11800&&age<15400)return {id:hollie.id,name:hollie.name,line:hollie.lines[(minute-5)%hollie.lines.length]};

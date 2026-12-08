@@ -2,16 +2,16 @@
  'use strict';
  const START=450000, GAP=30000;
  const crew=[
-  ['bunny','Easter Bunny','April','I’ve got 400 eggs and no receipt.','It’s %! The eggs are between you and Trading Standards.','One Easter Bunny. Approximately two hundred extra feet.'],
-  ['ghost','Ghost','October','Boo! Sorry, is this a bad time?','It’s %! How long have you been wearing that sheet?','You can haunt the cats. I’m busy.'],
+  ['bunny','Easter Bunny','April','I’ve got 400 eggs and no receipt.','It’s %! The eggs are between you and Trading Standards.','All those extra feet. Can ONE of them catch a cat?!'],
+  ['ghost','Ghost','October','Boo! Sorry, is this a bad time?','It’s %! How long have you been wearing that sheet?','Haunt the cats! I’m BUSY!'],
   ['cupid','Cupid','February','Love is in the air!','It’s %! That’s cats. Cats are in the air.','That is definitely not love falling out of the sky.'],
   ['fawkes','Guy Fawkes','November','Remember, remember… where did I park?','It’s %! You’ve been in that hat for months.','Remember, remember to use the zebra crossing.'],
   ['pumpkin','Pumpkin','October','Trick or treat! I can’t bend my knees.','It’s %! How are you still in date?','Trick. Please don’t roll into my ankles.'],
   ['baby','New Year Baby','January','HAPPY NEW YEAR! Is my hat on?','It’s %! Your calendar needs a nap.','I already broke all my resolutions. It’s been four minutes.'],
   ['snowman','Snowman','December','Does anyone have a spare freezer?','It’s %! Why are you still solid?','Can you catch the snow? It keeps coming down as cats.'],
   ['duck','Summer Duck','August','Anyone got a pump for my inflata-ring?','It’s %! Put a jumper on that duck.','You do know the puddles are full of cats, right?'],
-  ['wally','Wally',null,'You can’t see me. I’m behind a very wide twig.','Found you. The twelve red stripes helped.','Found you. The twelve red stripes helped.'],
-  ['huntr','HUNTR/X',null,'We hunt demons.','They’re cats. I’ve checked.','They’re cats. I’ve checked.']
+  ['wally','Wally',null,'You can’t see me. I’m behind a very wide twig.','Found you! Now please find the exit!','Found you! Now please find the exit!'],
+  ['huntr','HUNTR/X',null,'We hunt demons.','They’re CATS. Have you tried a tin opener?','They’re CATS. Have you tried a tin opener?']
  ];
  const months='January February March April May June July August September October November December'.split(' ');
  const event=ms=>ms<START?null:{beat:Math.floor((ms-START)/GAP),age:(ms-START)%GAP};
@@ -23,8 +23,8 @@
   const monthName=months[month]||'this month';
   const onTime=!wanted||wanted===monthName||(id==='bunny'&&monthName==='March');
   const again=e.beat>=crew.length;
-  const line=reply?(again?(onTime?'Back again? The cats still haven’t moved.':`It’s still ${monthName}. You’ve checked the calendar, right?`):onTime?right:wrong.replace('%',monthName)):(again?'Hello again. Still no idea where I’m supposed to be.':first);
-  return {id,name:reply?'Riley':name,line,reply,seasonal:true,event:e.beat};
+  const line=reply?(again?(onTime?'There’s a queue to distract me now?!':`It’s still ${monthName}. You’ve checked the calendar, right?`):onTime?right:wrong.replace('%',monthName)):(again?'Hello again. Still no idea where I’m supposed to be.':first);
+  return {id,name:reply?'Riley':name,line,reply,frenzy:reply,seasonal:true,event:e.beat};
  }
  function draw(c,w,h,ground,ms,{shape,smudge,blob,calm,oval}){
   const e=event(ms);if(!e||e.age>=8000)return;
