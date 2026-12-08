@@ -1,4 +1,5 @@
 import { leaderboard } from './leaderboard.mjs';
+import { rileyWeather } from './weather.mjs';
 export function gameWorker(files){
  const cache=new Map();
  function decode(path,b64){
@@ -8,6 +9,7 @@ export function gameWorker(files){
   cache.set(path,bytes);return bytes;
  }
  return {async fetch(request,env){
+  const sky=await rileyWeather(request);if(sky)return sky;
   const online=await leaderboard(request,env);
   if(online)return online;
   if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
