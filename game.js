@@ -420,7 +420,9 @@ const CAT_VARIANTS=[
  {id:'box',at:69000,fall:.83,width:1.04,height:1.02,hit:1.04,quip:'Who ordered that?!'},
  {id:'sock',at:110000,fall:.95,width:.86,height:.86,hit:.94,quip:'That’s definitely not a sock.'},
  {id:'pancake',at:155000,fall:1.08,width:1.38,height:.64,hit:1.21,quip:'Why is that one flat?!'},
- {id:'boss',at:215000,fall:1.12,width:1.65,height:1.60,hit:1.32,quip:'Oh no. A whole UNIT.'}
+ {id:'boss',at:215000,fall:1.12,width:1.65,height:1.60,hit:1.32,quip:'Oh no. A whole UNIT.'},
+ {id:'balloon',at:HOLLIE_RAMP+15000,fall:1.50,width:1.12,height:1.24,hit:.91,quip:'The cat has a balloon licence?!'},
+ {id:'skydiver',at:HOLLIE_RAMP+40000,fall:.72,width:1.00,height:1.03,hit:.93,quip:'Why is that cat going FASTER?!'}
 ];
 const catKind=id=>CAT_VARIANTS.find(v=>v.id===id);
 function waveCount(ms,index){
@@ -443,7 +445,7 @@ const IMPACT_WINDOW=360, MAX_AIRBORNE=24;
 function applyCatKind(cat,kind){
  if(!kind)return;
  cat.kind=kind.id;
- cat.duration=Math.max(.96,cat.duration*kind.fall);
+ cat.duration=Math.max(kind.id==='skydiver'?1.08:.96,cat.duration*kind.fall);
 }
 function chooseCatKind(open,r){
  if(!open.length||r.random()<.29)return null;
@@ -474,13 +476,14 @@ function makeWave(ms,r){
   left.sort((a,b)=>Math.abs(a-(lead.lane+direction*i))-Math.abs(b-(lead.lane+direction*i)));
   if(!left.length)break;
   const mate=newCat(ms,r.random,r.serial++);
-  applyCatKind(mate,chooseCatKind(unlocked,r));
+  // Let the balloon lead its own wave so we never accelerate its slow drift to match another cat.
+  applyCatKind(mate,chooseCatKind(unlocked.filter(kind=>kind.id!=='balloon'),r));
   mate.lane=left[0];
   // The wave lands together; a faster cat appears a beat later, and a
   // slower cat starts at once. Never shorten the art's playable warning.
   const worldImpact=impact+i*.028*1000;
   mate.at=Math.max(ms,worldImpact-mate.duration*1000);
-  if(mate.at+mate.duration*1000>worldImpact+95)mate.duration=Math.max(.96,(worldImpact+95-ms)/1000);
+  if(mate.at+mate.duration*1000>worldImpact+95)mate.duration=Math.max(mate.kind==='skydiver'?1.08:.96,(worldImpact+95-ms)/1000);
   const landing=mate.at+mate.duration*1000;
   const near=new Set([...events,...group.map(a=>({at:a.at+a.duration*1000,lane:a.lane}))].filter(e=>Math.abs(e.at-landing)<=IMPACT_WINDOW).map(e=>e.lane));
   if(!near.has(mate.lane)&&near.size>=LANES-openings)continue;
@@ -496,13 +499,44 @@ function catPose(cat,ms,w,h,k){
  const landingY=h*.853,ground=landingY-h*.17*back;
  const kind=catKind(cat.kind);
  const rawSize=cat.size*(.36+.64*fall**1.2),size=rawSize*(1-back*.34),feet=49*rawSize*k*(kind?.height??1);
- const swing=cat.kind==='umbrella'?2.45:cat.kind==='sock'?1.8:cat.kind==='boss'?.32:1;
+ const swing=cat.kind==='balloon'?3.1:cat.kind==='skydiver'?.32:cat.kind==='umbrella'?2.45:cat.kind==='sock'?1.8:cat.kind==='boss'?.32:1;
  const x=land?landX+dir*Math.max(114,w*.39)*stride:
-  landX+(motion.matches?0:cat.drift*w*(1-fall)**2+Math.sin(fall*(cat.kind==='sock'?14:6))*cat.wobble*9*swing*Math.sin(fall*Math.PI));
+  landX+(motion.matches?0:(cat.kind==='balloon'?1.8:1)*cat.drift*w*(1-fall)**2+Math.sin(fall*(cat.kind==='sock'?14:6))*cat.wobble*9*swing*Math.sin(fall*Math.PI));
  const y=land?ground:(landingY-feet+65)*fall**1.22-65;
- const tilt=cat.kind==='box'?cat.wobble*(1-fall)*3.4:cat.kind==='boss'?cat.wobble*(1-fall)*.26:cat.wobble*(1-fall)**1.43;
+ const tilt=cat.kind==='balloon'?Math.sin(fall*7)*.19*cat.wobble:cat.kind==='skydiver'?cat.wobble*(1-fall)*.15:cat.kind==='box'?cat.wobble*(1-fall)*3.4:cat.kind==='boss'?cat.wobble*(1-fall)*.26:cat.wobble*(1-fall)**1.43;
  return {age,total,step,land,landX,dir,ground,size,x,y,type:cat.type,kind,back,
   angle:land||motion.matches?0:tilt};
+}
+// Gear is drawn with the same uneven strokes and scribbled highlights as the field.
+function specialtyCat(c,a,k,ms){
+ const balloon=a.kind.id==='balloon',z=a.size*k;
+ c.save();c.translate(a.x,a.y);c.scale(z,z);c.rotate(a.angle);
+ if(balloon){
+  shape(c,[[5,-21],[17,-35],[11,-54],[22,-76]],null,'#643044',3);
+  smudge(c,[[18,-73],[4,-83],[-4,-100],[1,-120],[16,-132],[35,-129],[48,-115],[46,-96],[33,-82]],'#f882a5',42,'#65335f');
+  shape(c,[[5,-111],[10,-120],[19,-125]],null,'#fff2cf',4);
+  shape(c,[[18,-76],[23,-71],[29,-77]],'#d44b83','#65335f',2.5);
+  cat(c,0,0,1,a.type,0,ms/1000);
+  shape(c,[[7,-12],[12,-18],[18,-18]],null,'#613750',2.6);
+ }else{
+  if(!motion.matches)for(const x of [-40,1,39]){
+   shape(c,[[x+2,-73],[x,-59],[x+2,-45]],null,'#83435c',3);
+  }
+  shape(c,[[-23,-2],[-43,8],[-55,-1]],null,'#85394d',7);
+  shape(c,[[20,-4],[38,8],[48,-1]],null,'#85394d',7);
+  cat(c,0,2,.91,a.type,0,ms/1000);
+  smudge(c,[[-34,-9],[-27,-28],[21,-29],[34,-20],[31,-8],[16,-5],[-18,-5]],'#e4b14f',52,'#3e3048');
+  shape(c,[[-25,-19],[-12,-23],[18,-22],[25,-16],[19,-11],[-14,-10],[-24,-13]],'#c7f2f1','#4d3754',3);
+  shape(c,[[-15,-19],[-7,-16],[0,-21],[8,-15]],null,'#fff9d7',2.4);
+  shape(c,[[-17,24],[-6,29],[5,29],[16,22]],null,'#724a81',5);
+ }
+ c.restore();
+}
+function skydiverWarning(c,x,y,w,k){
+ const wx=Math.max(26,49*k),cx=Math.max(wx+3,Math.min(w-wx-3,x)),hy=Math.max(11,18*k);
+ shape(c,[[cx-wx,y-hy],[cx+wx-1,y-hy-1],[cx+wx,y+hy-2],[cx+4,y+hy-2],[x,y+hy+6],[cx-6,y+hy-2],[cx-wx,y+hy]],'#ffe3a1','#693044',1.7);
+ c.save();c.font='900 '+Math.max(11,20*k)+'px system-ui';c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='#542742';c.fillText('DIVE!',cx,y-.5);c.restore();
 }
 function scuttle(c,a,k){
  const z=a.size*k,t=a.step,bob=motion.matches||t<.14?0:Math.abs(Math.sin(t*26))*4;
@@ -643,8 +677,13 @@ function paint(ms,dt=0){
     shape(c,[[x-d,ground+4],[x+d,ground-5]],null,'#83274d',1.7);
    }
   }
-  const sprite=a.kind&&sticker(c,a.kind.id,a.x,a.y,120*a.size*k*a.kind.width,120*a.size*k*a.kind.height,a.angle,a.dir<0);
-  if(!sprite)cat(c,a.x,a.y,a.size*k,a.type,a.angle,motion.matches?0:ms/1000);
+  if(a.kind?.id==='balloon'||a.kind?.id==='skydiver'){
+   specialtyCat(c,a,k,ms);
+   if(a.kind.id==='skydiver'&&a.total-a.age<=.82)skydiverWarning(c,a.landX,ground-Math.max(38,70*k),w,k);
+  }else{
+   const sprite=a.kind&&sticker(c,a.kind.id,a.x,a.y,120*a.size*k*a.kind.width,120*a.size*k*a.kind.height,a.angle,a.dir<0);
+   if(!sprite)cat(c,a.x,a.y,a.size*k,a.type,a.angle,motion.matches?0:ms/1000);
+  }
  }
  waxOval(c,run.x,ground+3,26*k,5*k,'#463352',.21);
  const moving=Math.abs(delta)>2&&!motion.matches;

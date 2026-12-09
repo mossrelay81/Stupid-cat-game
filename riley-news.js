@@ -32,6 +32,14 @@
   });
   const releases = [
     {
+      id: '2026-12-09-riley-balloon-skydiver', version: 27, title: 'Cats with their own flight plans',
+      date: '9 December 2026',
+      changes: [
+        ['Balloon cat', 'Once Hollie has arrived, look out for a cat drifting slowly on a hand-scribbled balloon.'],
+        ['Skydiving cat', 'A goggle-wearing cat falls faster. Look for the DIVE! marker over the lane before it lands.']
+      ]
+    },
+    {
       id: '2026-12-09-riley-haptics', version: 26, title: 'A bump for those cats',
       date: '9 December 2026',
       changes: [
