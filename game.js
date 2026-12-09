@@ -15,6 +15,25 @@ function saveScores(){try{localStorage.setItem(SCORE_KEY,JSON.stringify({player,
 const nightClosed=()=>!!window.NightShift?.closed();
 function show(view,focus){for(const id of ['home','play','win'])$(id).hidden=id!==view;document.body.dataset.view=view;$('sideways-screen').scrollTo?.(0,0);if(view==='home'&&!menuLoop&&!nightClosed())menuLoop=requestAnimationFrame(animateMenu);if(focus)$(focus).focus({preventScroll:true});}
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const vibrationSupported=()=>typeof navigator.vibrate==='function';
+function tactile(pulse){
+ if(settings.haptics===false||motion.matches||document.hidden||nightClosed()||!vibrationSupported())return;
+ try{navigator.vibrate(pulse);}catch{} // An unsupported or blocked vibration must never interrupt play.
+}
+function refreshHaptics(){
+ const control=$('haptics'),enabled=settings.haptics!==false&&!motion.matches;
+ control.hidden=!vibrationSupported();
+ control.disabled=motion.matches;
+ control.textContent=motion.matches?'Vibration paused':enabled?'Vibration on':'Vibration off';
+ control.setAttribute('aria-pressed',String(enabled));
+ if(motion.matches)control.title='Reduced motion is enabled on this device.';else control.title='';
+}
+$('haptics').onclick=()=>{
+ if(!vibrationSupported()||motion.matches||nightClosed())return;
+ settings.haptics=settings.haptics===false;
+ save();refreshHaptics();
+};
+motion.addEventListener?.('change',refreshHaptics);
 const portrait=matchMedia('(orientation: portrait)');
 const art={}; let menuLoop=0;
 const artVersion=id=>id==='ben'||id==='na'?'?v=2':'';
@@ -596,7 +615,7 @@ function paint(ms,dt=0){
    if(dt>0&&ms>=gift.impact&&!run.giftsChecked.has(gift.impact)){
     run.giftsChecked.add(gift.impact);
     if(ms>=run.safeUntil&&Math.abs(run.x-x)<Math.max(17,43*k)){
-     run.lives--;run.safeUntil=ms+760;run.ouch=ms;hit=true;
+     run.lives--;run.safeUntil=ms+760;run.ouch=ms;hit=true;tactile(32);
      updateLives(run.lives);tone(360,117,.16,'square',.055);tone(162,73,.18,'triangle',.05,.025);
     }
    }
@@ -607,7 +626,7 @@ function paint(ms,dt=0){
   if(a.land&&!catRow.checked){
    catRow.checked=true;
    if(ms>=run.safeUntil&&Math.abs(run.x-a.landX)<Math.max(17,53*k)*(a.kind?.hit??1)){
-    run.lives--;run.safeUntil=ms+760;run.ouch=ms;hit=true;
+    run.lives--;run.safeUntil=ms+760;run.ouch=ms;hit=true;tactile(32);
     updateLives(run.lives);
     tone(310,104,.17,'square',.055);tone(154,68,.19,'triangle',.049,.03);
    }
@@ -760,6 +779,7 @@ function fireAtomic(){
  if(now<ATOMIC_START||now<run.blastReadyAt)return;
  run.blastAt=now;run.clearUntil=now+ATOMIC_CLEAR;run.blastReadyAt=now+ATOMIC_RECHARGE;
  run.cats=[];run.spawn=run.clearUntil;run.quip='';run.quipAt=-9999;
+ tactile([26,24,36]);
  tone(120,56,.36,'sawtooth',.033);tone(244,114,.33,'triangle',.051,.04);tone(540,980,.23,'square',.026,.14);
  updateBreather(now);
 }
@@ -871,5 +891,5 @@ window.NightShift?.install({
  theme:'riley',title:'Even the cats are asleep',text:'Riley and the whole gang are out cold. Go to bed too!',
  image:'sleep-riley.webp',onLock:lockRileyNight,onUnlock:syncOrientation
 });
-$('player-name').value=player;updateSound();show('home');syncOrientation();
+$('player-name').value=player;updateSound();refreshHaptics();show('home');syncOrientation();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

@@ -32,6 +32,13 @@
   });
   const releases = [
     {
+      id: '2026-12-09-riley-haptics', version: 26, title: 'A bump for those cats',
+      date: '9 December 2026',
+      changes: [
+        ['Feel the chaos', 'On devices and browsers that support game vibration, Riley’s lost hearts and Hollie’s Atomic Breath now have short, distinct buzzes. Turn off vibration from the title screen. Reduced motion keeps it quiet.']
+      ]
+    },
+    {
       id: '2026-12-09-riley-bedtime', version: 25, title: 'Even the cats are asleep',
       date: '9 December 2026',
       changes: [
