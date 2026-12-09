@@ -12,7 +12,8 @@ try{
 }catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...settings,sound}));}catch{}}
 function saveScores(){try{localStorage.setItem(SCORE_KEY,JSON.stringify({player,scores}));}catch{$('storage-warning').hidden=false;}}
-function show(view,focus){for(const id of ['home','play','win'])$(id).hidden=id!==view;document.body.dataset.view=view;$('sideways-screen').scrollTo?.(0,0);if(view==='home'&&!menuLoop)menuLoop=requestAnimationFrame(animateMenu);if(focus)$(focus).focus({preventScroll:true});}
+const nightClosed=()=>!!window.NightShift?.closed();
+function show(view,focus){for(const id of ['home','play','win'])$(id).hidden=id!==view;document.body.dataset.view=view;$('sideways-screen').scrollTo?.(0,0);if(view==='home'&&!menuLoop&&!nightClosed())menuLoop=requestAnimationFrame(animateMenu);if(focus)$(focus).focus({preventScroll:true});}
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const portrait=matchMedia('(orientation: portrait)');
 const art={}; let menuLoop=0;
@@ -265,7 +266,7 @@ function poster(t=0){
  scribble(c,'meow???',382,62,21,'#523b9d');
 }
 function animateMenu(ms){
- if(document.body.dataset.view!=='home'){menuLoop=0;return;}
+ if(nightClosed()||document.body.dataset.view!=='home'){menuLoop=0;return;}
  poster(ms/1000);menuLoop=motion.matches?0:requestAnimationFrame(animateMenu);
 }
 let audio=null,musicAt=-1,noteIndex=0;
@@ -289,9 +290,9 @@ function musicResult(active){
  $('music-retry').hidden=active||!sound||!run||run.paused;
 }
 function playMusic(reset=false,theme=false){
- if(!sound||document.hidden)return;
+ if(!sound||document.hidden||nightClosed())return;
  const ticket=++playId, wasPlaying=mediaMusic&&(loopInUse||!chip?.paused);
- const valid=()=>ticket===playId&&sound&&!document.hidden;
+ const valid=()=>ticket===playId&&sound&&!document.hidden&&!nightClosed();
  if(reset||theme)musicRate=1;
  musicTarget=theme?'title':'run';
  musicResult(wasPlaying);
@@ -332,7 +333,7 @@ function openMusic(reset=false){
  if(allowHomeMusic&&document.body.dataset.view==='home'&&(!mediaMusic||musicTarget!=='title'))playMusic(reset,true);
 }
 function wakeAudio(){
- if(!sound)return;
+ if(!sound||nightClosed())return;
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!audio&&Audio){
@@ -349,7 +350,7 @@ function wakeAudio(){
  }catch{}
 }
 function tone(hz,to=hz,length=.11,wave='triangle',vol=.04,delay=0){
- if(!sound||!audio||audio.state!=='running')return;
+ if(!sound||!audio||audio.state!=='running'||nightClosed())return;
  const t=audio.currentTime+delay,k=audio.createOscillator(),g=audio.createGain();
  k.type=wave;k.frequency.setValueAtTime(hz,t);k.frequency.exponentialRampToValueAtTime(to,t+length);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.018);g.gain.exponentialRampToValueAtTime(.001,t+length);
@@ -660,7 +661,7 @@ function renderScores(id){
  if(!scores.length){fallback.textContent='No survivors on record yet.';list.append(fallback);}
 }
 function finish(ms,toTitle=false){
- if(!run)return;
+ if(!run||nightClosed())return;
  $('winTitle').textContent=run.lives===0?'SQUASHED!':'RUN COMPLETE';
  const name=run.player,key=name.toLowerCase(),previous=scores.find(e=>e.name.toLowerCase()===key);
  const duration=Math.max(1,Math.floor(ms/100)*100),record=!previous||duration>previous.ms;
@@ -754,7 +755,7 @@ function updateBreather(ms){
  count.hidden=!clear;
 }
 function fireAtomic(){
- if(!run||run.paused||document.hidden)return;
+ if(!run||run.paused||document.hidden||nightClosed())return;
  const now=Math.max(0,performance.now()-run.start);
  if(now<ATOMIC_START||now<run.blastReadyAt)return;
  run.blastAt=now;run.clearUntil=now+ATOMIC_CLEAR;run.blastReadyAt=now+ATOMIC_RECHARGE;
@@ -764,6 +765,7 @@ function fireAtomic(){
 }
 function tick(now){
  if(!run||run.paused)return;
+ if(nightClosed()){lockRileyNight();return;}
  const ms=Math.max(0,now-run.start),dt=Math.min(85,Math.max(0,now-run.last));
  run.last=now;
  updateBreather(ms);
@@ -786,7 +788,7 @@ function tick(now){
  if(run){updateGuest(ms);soundtrack(ms);animation=requestAnimationFrame(tick);}
 }
 function start(raw=player){
- if(run)return;
+ if(run||nightClosed())return;
  const name=cleanName(raw),field=$('player-name');
  if(!name){field.value='';field.reportValidity?.();field.focus();return;}
  player=name;field.value=name;saveScores();wakeAudio();
@@ -798,14 +800,14 @@ function start(raw=player){
  show('play','pause');playMusic(true);tick(now);
 }
 function move(dir){
- if(!run||run.paused||document.hidden)return;
+ if(!run||run.paused||document.hidden||nightClosed())return;
  const lane=Math.max(0,Math.min(LANES-1,run.lane+dir));
  if(lane===run.lane)return;
  run.lane=lane;
 }
-function pause(force=false){
- if(!run||run.paused&&(force))return;
- const now=performance.now(),overlay=$('overlay');
+function pause(force=false,freezeAt=null){
+ if(!run||(run.paused&&(force||nightClosed())))return;
+ const now=freezeAt??performance.now(),overlay=$('overlay');
  if(!run.paused){
   run.paused=true;run.pausedAt=now;cancelAnimationFrame(animation);hushMusic();
   hideGuest();updateBreather(run.pausedAt-run.start);overlay.textContent='CAT NAP';overlay.hidden=false;$('speech').hidden=true;$('pause').textContent='Resume';$('quit').hidden=false;$('pause-title').hidden=false;
@@ -844,6 +846,7 @@ $('flip').onclick=()=>{
  try{localStorage.setItem(directionKey,gameSurface.dataset.flip);}catch{}
 };
 function syncOrientation(){
+ if(nightClosed())return;
  // The transparent left/right buttons are children of this same surface, so
  // native hit-testing follows the visible halves, including the opposite flip.
  if(!run&&document.body.dataset.view==='home'){
@@ -857,5 +860,16 @@ else portrait.addListener?.(syncOrientation);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(run)pause(true);else hushMusic();}else if(!run)openMusic();});
 window.addEventListener('pagehide',()=>{if(run)pause(true);else hushMusic();});
 window.addEventListener('pageshow',e=>{if(e.persisted&&!run)openMusic();});
+function lockRileyNight(){
+ if(run&&!run.paused)pause(true,run.last);
+ else hushMusic();
+ audio?.suspend?.()?.catch?.(()=>{});
+ allowHomeMusic=false; // Morning never starts music without a player action.
+ if(menuLoop){cancelAnimationFrame(menuLoop);menuLoop=0;}
+}
+window.NightShift?.install({
+ theme:'riley',title:'Even the cats are asleep',text:'Riley and the whole gang are out cold. Go to bed too!',
+ image:'sleep-riley.webp',onLock:lockRileyNight,onUnlock:syncOrientation
+});
 $('player-name').value=player;updateSound();show('home');syncOrientation();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

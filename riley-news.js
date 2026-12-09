@@ -32,6 +32,13 @@
   });
   const releases = [
     {
+      id: '2026-12-09-riley-bedtime', version: 25, title: 'Even the cats are asleep',
+      date: '9 December 2026',
+      changes: [
+        ['The gang clocks off at 11pm', 'The game is closed from 11pm to 7am UK time. If you’re still playing at bedtime, your run pauses and you can resume it in the morning without losing your place.']
+      ]
+    },
+    {
       id: '2026-12-08-riley-frenzy', version: 24, title: 'Riley has had enough',
       date: '8 December 2026',
       changes: [
