@@ -32,6 +32,13 @@
   });
   const releases = [
     {
+      id: '2026-12-12-riley-weekend-bedtime', version: 28, title: 'Earlier weekend bedtime',
+      date: '12 December 2026',
+      changes: [
+        ['The cats clock off at 8pm on weekends', 'Saturday and Sunday now close at 8pm. Monday to Friday still close at 11pm, and the game opens at 7am every day, UK time. An active run pauses at bedtime.']
+      ]
+    },
+    {
       id: '2026-12-09-riley-balloon-skydiver', version: 27, title: 'Cats with their own flight plans',
       date: '9 December 2026',
       changes: [

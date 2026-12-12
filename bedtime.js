@@ -1,13 +1,16 @@
 /* Shared bedtime gate. The UK clock, including BST, applies in every game. */
 (()=>{
  'use strict';
- const format=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',hourCycle:'h23'});
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',hour:'2-digit',hourCycle:'h23'});
  let stamp=-1,val=false,view=null,locked=false,before=new Map(),timer=0,options=null,priorFocus=null;
  function closed(time){
   const ms=time===undefined?Date.now():+time,key=Math.floor(ms/1000);
   if(key===stamp)return val;
-  const h=Number(format.format(new Date(ms)))%24;
-  stamp=key;return val=h>=23||h<7;
+  const parts=format.formatToParts(new Date(ms));
+  const weekday=parts.find(part=>part.type==='weekday').value;
+  const h=Number(parts.find(part=>part.type==='hour').value);
+  const cutoff=weekday==='Sat'||weekday==='Sun'?20:23;
+  stamp=key;return val=h>=cutoff||h<7;
  }
  function freeze(){
   before=new Map();
