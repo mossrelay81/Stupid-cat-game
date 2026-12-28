@@ -10,7 +10,7 @@
 <h1 id="title" aria-label="Stupid Cat Game"><span>STUPID</span><br><em>CAT GAME</em></h1>
 <p class="copy">Nine lives. Tap left or right to dodge. Outlast the cats.</p>
 <form id="start-form"><label for="player-name">Player name</label><div class="name-row"><input id="player-name" maxlength="22" required autocomplete="nickname" autocapitalize="words" placeholder="Your name"><button class="main-button" id="start" type="submit">Play</button></div></form>
-<div class="title-actions"><button id="scores">Local scores</button><button id="online-scores" type="button">Online leaderboard</button><button id="theme" aria-pressed="false">Tap for silly music</button><button id="haptics" type="button" aria-pressed="true" hidden>Vibration on</button></div>
+<div class="title-actions"><button id="scores">Local scores</button><button id="online-scores" type="button">Online leaderboard</button><button id="pull-refresh-btn" type="button">↻ Refresh</button><button id="theme" aria-pressed="false">Tap for silly music</button><button id="haptics" type="button" aria-pressed="true" hidden>Vibration on</button></div>
 </div>
 </section>
 <section id="play" hidden aria-label="Cat dodging game">
@@ -45,4 +45,22 @@
  <ol id="online-ranking" class="rank-list" aria-label="Top twenty online scores"></ol>
 </dialog>
 <p id="storage-warning" role="status" hidden>This browser won’t save high scores.</p>
-</main></div></body></html>
+</main></div><script>
+(function installPullRefresh(canRefresh,refresh,options={}){
+ const ROOT=document.documentElement;
+ const css=document.createElement('style');css.textContent='html{overscroll-behavior-y:contain}.pullrefresh-pill{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translate(-50%,-145%);transition:transform .14s ease,opacity .14s ease;opacity:0;pointer-events:none;z-index:2147483000;background:#152033;color:#fff;border:1px solid #a9bdd4;border-radius:999px;padding:10px 15px;box-shadow:0 5px 20px #0004;font:600 14px/1.3 system-ui,sans-serif;white-space:nowrap}.pullrefresh-pill[data-open=true]{opacity:1;transform:translate(-50%,0)}@media(prefers-reduced-motion:reduce){.pullrefresh-pill{transition:none}}';document.head.append(css);
+ const pill=document.createElement('div');pill.className='pullrefresh-pill';pill.setAttribute('role','status');pill.setAttribute('aria-live','polite');pill.dataset.open='false';document.body.append(pill);
+ const threshold=85;let start=null,armed=false,loading=false,feedbackTimer=0;
+ function setStatus(message,shown){clearTimeout(feedbackTimer);pill.textContent=message;pill.dataset.open=String(shown)}
+ function cancel(){start=null;armed=false;if(!loading)setStatus('',false)}
+ function scrollAtTop(node){if((window.scrollY||0)>2||(document.scrollingElement?.scrollTop||0)>2)return false;for(let elm=node;elm&&elm!==ROOT;elm=elm.parentElement){if((elm.scrollTop||0)>2)return false}return !options.scroller||options.scroller().scrollTop<=2}
+ function targetSafe(node){return !node.closest?.('input,textarea,select,button,a,[contenteditable=true],dialog,iframe,audio,video,[role=slider]')}
+ function isSafe(){try{return !document.querySelector('dialog[open]')&&!document.querySelector('input:focus,textarea:focus,select:focus,[contenteditable=true]:focus')&&!Array.from(document.querySelectorAll('audio,video')).some(m=>!m.paused&&!m.ended)&&canRefresh()}catch{return false}}
+ async function trigger(){if(loading||!isSafe())return;loading=true;setStatus('Refreshing…',true);try{await refresh();setStatus('Refreshed',true)}catch{setStatus('Refresh unavailable — try again',true)}finally{loading=false;feedbackTimer=setTimeout(()=>setStatus('',false),1400)}}
+ document.addEventListener('touchstart',e=>{if(loading||e.touches.length!==1||!isSafe()||!targetSafe(e.target)||!scrollAtTop(e.target)){cancel();return}const p=e.touches[0];start={x:p.clientX,y:p.clientY,target:e.target};armed=false},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!start||loading)return;if(e.touches.length!==1||!isSafe()){cancel();return}const p=e.touches[0],dy=p.clientY-start.y,dx=Math.abs(p.clientX-start.x);if(dy< -10||dx>Math.max(15,dy*.65)||!scrollAtTop(start.target)){cancel();return}if(dy>12){if(e.cancelable)e.preventDefault();armed=dy>=threshold;setStatus(armed?'Release to refresh':'Pull down to refresh',true)}},{passive:false});
+ document.addEventListener('touchcancel',cancel,{passive:true});
+ document.addEventListener('touchend',()=>{if(!start)return;const ok=armed&&scrollAtTop(start.target)&&isSafe();start=null;armed=false;if(ok)trigger();else setStatus('',false)},{passive:true});
+ if(options.button){const btn=document.getElementById(options.button);btn?.addEventListener('click',()=>{if(isSafe())trigger();else{setStatus('Finish or save your activity first',true);feedbackTimer=setTimeout(()=>setStatus('',false),1800)}})}
+})(()=>document.body.dataset.view==='home'&&!run&&!nightClosed()&&document.getElementById('player-name').value===player,async()=>{try{await navigator.serviceWorker?.getRegistration()?.then(reg=>reg?.update())}catch{}location.reload()},{button:'pull-refresh-btn',scroller:()=>document.getElementById('sideways-screen')});
+</script></body></html>
